@@ -4,6 +4,7 @@ import { supabase, friendlyError, atLeast, type Me } from '../../../lib/supabase
 import { fmtWhen, fmtDuration, toLocalInput } from '../../../lib/cart';
 import { STATUS } from '../../account/MyBookings';
 import IdViewer from '../IdViewer';
+import ExtendBooking from '../../account/ExtendBooking';
 import { Loading, ErrorBox, Modal, useToast, inr, fmtDateTime } from '../ui';
 
 type Unit = { id: string; unit: { id: string; asset_tag: string; serial_no: string | null; condition: string } };
@@ -22,6 +23,8 @@ type Booking = {
   offline_payments: { id: string; amount: number; mode: string; received_at: string; notes: string | null }[];
   rental_slips: { id: string; kind: string; version: number; created_at: string }[];
   booking_events: { id: number; event: string; data: Record<string, unknown>; created_at: string; created_by: string | null }[];
+  extension_requests: { id: string; status: string; extra_amount: number; customer_note: string | null; decision_reason: string | null; created_at: string;
+    extension_items: { id: string; booking_item_id: string; current_due_at: string; requested_due_at: string; approved_due_at: string | null }[] }[];
 };
 const MODES = ['cash', 'upi', 'card', 'bank', 'other'];
 
@@ -38,7 +41,8 @@ export function useBooking(id: string) {
         deposits(id, amount, mode, deduction_amount, deduction_reason, refunded_amount, refunded_at),
         offline_payments(id, amount, mode, received_at, notes),
         rental_slips(id, kind, version, created_at),
-        booking_events(id, event, data, created_at, created_by)`).eq('id', id).single();
+        booking_events(id, event, data, created_at, created_by),
+        extension_requests(id, status, extra_amount, customer_note, decision_reason, created_at, extension_items(id, booking_item_id, current_due_at, requested_due_at, approved_due_at))`).eq('id', id).single();
       if (error) throw error;
       return data as unknown as Booking;
     },
@@ -64,7 +68,7 @@ export default function BookingDetail({ id, me }: { id: string; me: Me }) {
   const qc = useQueryClient();
   const toast = useToast();
   const q = useBooking(id);
-  const [modal, setModal] = useState<null | 'reject' | 'cancel' | 'pickup' | 'return' | 'payment'>(null);
+  const [modal, setModal] = useState<null | 'reject' | 'cancel' | 'pickup' | 'return' | 'payment' | 'extend'>(null);
   const refresh = () => { qc.invalidateQueries({ queryKey: ['booking', id] }); qc.invalidateQueries({ queryKey: ['bookings'] }); qc.invalidateQueries({ queryKey: ['dashboard-stats'] }); };
 
   const approve = useMutation({
@@ -121,6 +125,7 @@ export default function BookingDetail({ id, me }: { id: string; me: Me }) {
           {b.status === 'approved' && <button className="btn-primary" onClick={() => setModal('pickup')}>Hand over (pickup)</button>}
           {b.status === 'active' && <button className="btn-primary" onClick={() => setModal('return')}>Receive return</button>}
           {['active', 'completed'].includes(b.status) && <button className="btn-outline" onClick={() => setModal('payment')}>Record payment</button>}
+          {['approved', 'active'].includes(b.status) && <button className="btn-outline" onClick={() => setModal('extend')}>Extend…</button>}
           {['pending', 'approved'].includes(b.status) && <button className="btn-ghost text-bad" onClick={() => setModal('cancel')}>Cancel…</button>}
         </div>
       </div>
@@ -128,6 +133,9 @@ export default function BookingDetail({ id, me }: { id: string; me: Me }) {
       {b.customer.is_blacklisted && <p className="mb-4 rounded-xl bg-bad/10 text-bad px-4 py-3 text-sm font-semibold">⚠ Blacklisted customer: {b.customer.blacklist_reason}</p>}
       {b.status === 'pending' && b.customer.id_status === 'none' && <p className="mb-4 rounded-xl bg-warn/10 text-warn px-4 py-3 text-sm">This customer has no ID on file. Ask them to upload it, or capture it at pickup through Walk-in.</p>}
       {b.decision_reason && <p className="mb-4 rounded-xl bg-soft px-4 py-3 text-sm">Reason: {b.decision_reason}</p>}
+      {b.extension_requests.filter((r) => r.status === 'pending').map((r) => (
+        <PendingExtension key={r.id} r={r} items={b.booking_items} onDone={refresh} />
+      ))}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px] items-start">
         <div className="space-y-6">
@@ -271,6 +279,13 @@ export default function BookingDetail({ id, me }: { id: string; me: Me }) {
         onSubmit={async (reason, noShow) => { const { error } = await supabase().rpc('staff_cancel_booking', { p_booking: b.id, p_reason: reason, p_no_show: noShow }); if (error) throw error; toast('Booking cancelled, units released'); refresh(); }} />}
       {modal === 'pickup' && <PickupModal b={b} onClose={() => setModal(null)} onDone={(slip) => { setModal(null); refresh(); openSlip(slip); }} />}
       {modal === 'return' && <ReturnModal b={b} me={me} onClose={() => setModal(null)} onDone={(slip) => { setModal(null); refresh(); openSlip(slip); }} />}
+      {modal === 'extend' && (
+        <Modal title={`Extend ${b.ref}`} onClose={() => setModal(null)} wide>
+          <ExtendBooking staff bookingId={b.id}
+            items={top.map((i) => ({ id: i.id, name: i.kit?.name ?? i.product?.name ?? '', qty: i.qty, due_at: i.due_at, status: i.status }))}
+            onDone={() => { setModal(null); toast('Extended. Extension slip created.'); refresh(); }} onCancel={() => setModal(null)} />
+        </Modal>
+      )}
       {modal === 'payment' && <PaymentModal b={b} balance={m.balance} onClose={() => setModal(null)} onDone={() => { setModal(null); refresh(); }} />}
     </>
   );
@@ -511,3 +526,55 @@ function PaymentModal({ b, balance, onClose, onDone }: { b: Booking; balance: nu
   );
 }
 
+
+function PendingExtension({ r, items, onDone }: { r: Booking['extension_requests'][number]; items: Item[]; onDone: () => void }) {
+  const toast = useToast();
+  const [times, setTimes] = useState<Record<string, { on: boolean; until: string }>>(() =>
+    Object.fromEntries(r.extension_items.map((x) => [x.booking_item_id, { on: true, until: toLocalInput(new Date(x.requested_due_at)) }])));
+  const [busy, setBusy] = useState(false);
+  const name = (id: string) => { const i = items.find((x) => x.id === id); return i?.kit?.name ?? i?.product?.name ?? 'Item'; };
+  const changed = r.extension_items.some((x) => !times[x.booking_item_id].on || new Date(times[x.booking_item_id].until).getTime() !== new Date(x.requested_due_at).getTime());
+
+  async function decide(approve: boolean) {
+    let reason: string | null = null;
+    if (!approve) { reason = prompt("Why can't you extend? The customer sees this."); if (!reason) return; }
+    setBusy(true);
+    const p_items = approve && changed
+      ? r.extension_items.filter((x) => times[x.booking_item_id].on).map((x) => ({ item: x.booking_item_id, until: new Date(times[x.booking_item_id].until).toISOString() }))
+      : null;
+    const { error } = await supabase().rpc('decide_extension', { p_request: r.id, p_approve: approve, p_items, p_reason: reason });
+    setBusy(false);
+    if (error) return toast(friendlyError(error).replace(/^[A-Z_]+:\s*/, ''), false);
+    toast(approve ? 'Extension approved. Slip updated.' : 'Extension rejected');
+    onDone();
+  }
+
+  return (
+    <section className="mb-6 card border-warn/60 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-bold text-warn">⏳ Extension requested · extra {inr(r.extra_amount)}</p>
+          <p className="text-xs text-dim">{fmtDateTime(r.created_at)}{r.customer_note && ` · “${r.customer_note}”`}</p>
+        </div>
+        <div className="flex gap-2">
+          <button className="btn-primary btn-sm" disabled={busy} onClick={() => decide(true)}>{changed ? 'Approve with changes' : 'Approve'}</button>
+          <button className="btn-ghost btn-sm text-bad" disabled={busy} onClick={() => decide(false)}>Reject</button>
+        </div>
+      </div>
+      <ul className="mt-3 space-y-2 text-sm">
+        {r.extension_items.map((x) => {
+          const t = times[x.booking_item_id];
+          return (
+            <li key={x.id} className="flex flex-wrap items-center gap-3">
+              <input type="checkbox" className="size-4" checked={t.on} onChange={(e) => setTimes((s) => ({ ...s, [x.booking_item_id]: { ...t, on: e.target.checked } }))} aria-label={`Approve ${name(x.booking_item_id)}`} />
+              <span className="font-semibold min-w-[160px]">{name(x.booking_item_id)}</span>
+              <span className="text-dim">{fmtWhen(x.current_due_at)} →</span>
+              <input type="datetime-local" className="input h-9 w-auto" value={t.until} disabled={!t.on}
+                onChange={(e) => e.target.value && setTimes((s) => ({ ...s, [x.booking_item_id]: { ...t, until: e.target.value } }))} aria-label="Approved return time" />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { supabase, friendlyError } from '../../lib/supabase';
 import { inr } from '../../lib/catalog';
 import { fmtWhen } from '../../lib/cart';
+import ExtendBooking from './ExtendBooking';
 
 type Item = { id: string; qty: number; line_total: number; due_at: string; status: string; parent_item_id: string | null; product: { name: string; slug: string } | null; kit: { name: string; slug: string } | null };
 type Booking = {
   id: string; ref: string; status: string; pickup_at: string; return_at: string; total: number; deposit_total: number;
   discount_total: number; subtotal: number; customer_note: string | null; decision_reason: string | null; created_at: string; booking_items: Item[];
   rental_slips: { id: string; kind: string; version: number }[];
+  extension_requests: { id: string; status: string; extra_amount: number; decision_reason: string | null; created_at: string }[];
 };
 
 export const STATUS: Record<string, { label: string; cls: string; hint: string }> = {
@@ -24,11 +26,12 @@ export default function MyBookings() {
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [extending, setExtending] = useState<string | null>(null);
 
   async function load() {
     const { data, error } = await supabase()
       .from('bookings')
-      .select('id, ref, status, pickup_at, return_at, total, deposit_total, discount_total, subtotal, customer_note, decision_reason, created_at, booking_items(id, qty, line_total, due_at, status, parent_item_id, product:products(name, slug), kit:kits(name, slug)), rental_slips(id, kind, version)')
+      .select('id, ref, status, pickup_at, return_at, total, deposit_total, discount_total, subtotal, customer_note, decision_reason, created_at, booking_items(id, qty, line_total, due_at, status, parent_item_id, product:products(name, slug), kit:kits(name, slug)), rental_slips(id, kind, version), extension_requests(id, status, extra_amount, decision_reason, created_at)')
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) setErr(friendlyError(error));
@@ -99,7 +102,35 @@ export default function MyBookings() {
               </div>
             )}
             {b.status === 'pending' && <button type="button" className="btn-ghost btn-sm text-bad" onClick={() => cancel(b)}>Cancel booking</button>}
-            {['approved', 'active'].includes(b.status) && <p className="text-xs text-dim">Need more time? Online extensions are coming soon. For now, call or WhatsApp the shop.</p>}
+            {['approved', 'active'].includes(b.status) && (() => {
+              const reqs = [...(b.extension_requests ?? [])].sort((x, y) => y.created_at.localeCompare(x.created_at));
+              const pending = reqs.find((r) => r.status === 'pending');
+              const last = reqs.find((r) => r.status !== 'pending' && r.status !== 'cancelled');
+              return (
+                <div className="rounded-xl bg-soft p-4 space-y-3">
+                  {last && (
+                    <p className={last.status === 'rejected' ? 'text-bad' : 'text-ok'}>
+                      {last.status === 'rejected' ? `Extension not approved: ${last.decision_reason ?? ''}` : `Extension ${last.status === 'partially_approved' ? 'partly ' : ''}confirmed · extra ${inr(last.extra_amount)}`}
+                    </p>
+                  )}
+                  {pending ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="badge-warn">Extension requested · waiting for the shop</span>
+                      <button type="button" className="text-xs font-bold text-dim hover:text-bad" onClick={async () => {
+                        const { error } = await supabase().rpc('cancel_extension', { p_request: pending.id });
+                        if (error) alert(friendlyError(error)); load();
+                      }}>Cancel request</button>
+                    </div>
+                  ) : extending === b.id ? (
+                    <ExtendBooking bookingId={b.id}
+                      items={top.map((i) => ({ id: i.id, name: i.kit?.name ?? i.product?.name ?? '', qty: i.qty, due_at: i.due_at, status: i.status }))}
+                      onDone={() => { setExtending(null); load(); }} onCancel={() => setExtending(null)} />
+                  ) : (
+                    <button type="button" className="btn-outline btn-sm" onClick={() => setExtending(b.id)}>Need more time? Request an extension</button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
       </li>
