@@ -52,10 +52,10 @@ export default function ExtendBooking({ bookingId, items, staff = false, onDone,
           const l = quote?.lines.find((x) => x.item === i.id);
           return (
             <li key={i.id} className="rounded-xl border border-line p-3">
-              <label className="flex items-center gap-3 font-semibold">
+              <label className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold">
                 <input type="checkbox" className="size-4" checked={s.on} onChange={(e) => setSel((x) => ({ ...x, [i.id]: { ...s, on: e.target.checked } }))} />
-                <span className="flex-1">{i.name}{i.qty > 1 && ` ×${i.qty}`}</span>
-                <span className="text-xs text-dim font-normal">now due {fmtWhen(i.due_at)}</span>
+                <span className="flex-1 min-w-[60%]">{i.name}{i.qty > 1 && ` ×${i.qty}`}</span>
+                <span className="w-full pl-7 sm:w-auto sm:pl-0 text-xs text-dim font-normal">now due {fmtWhen(i.due_at)}</span>
               </label>
               {s.on && (
                 <div className="mt-2 pl-7 flex flex-wrap items-center gap-3">
