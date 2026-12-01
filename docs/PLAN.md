@@ -50,7 +50,7 @@ Single web app to run every rental operation for Lights Up Kochi (camera, lens, 
 
 1. **Foundation** ✅ — repo, brand assets and design system, full database schema with RLS, email/password login, roles, staff invites, settings, audit log, API worker skeleton.
 2. **Catalog** ✅ — products, units (asset tags), kits, categories, CSV import/export, browser WebP image pipeline, public catalog with instant search, product/kit pages with price examples, edge caching; 50 sample products loaded (tag `sample-price` = placeholder price).
-3. **Pricing & booking** — `quote_price`, pricing rules and coupons, availability, cart, one-time ID upload, one-step booking.
+3. **Pricing & booking** ✅ — hourly pricing engine (`quote_price`), discount rules (best + stackable) and coupons, unit availability with buffer and maintenance, browser cart, `/book` checkout (details → one-time private ID upload → terms → book), My bookings with cancel, admin pricing/coupons and bookings list.
 4. **Operations** — approvals, walk-in booking, pickup/return with serials, deposits, late fees, slips, customers & ID review, calendar.
 5. **Extensions & notifications** — per-item extensions, Resend emails, reminders, live admin alerts, WhatsApp links.
 6. **Launch** — reports, backups, speed and security pass, domain, go-live.

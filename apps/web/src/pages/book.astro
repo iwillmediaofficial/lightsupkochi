@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import BookApp from '../components/booking/BookApp';
+---
+<Base title="Your booking" noindex>
+  <BookApp client:only="react">
+    <div slot="fallback" class="wrap py-20 text-dim">Loading your booking…</div>
+  </BookApp>
+</Base>

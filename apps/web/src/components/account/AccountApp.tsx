@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, fetchMe, friendlyError, atLeast, type Me } from '../../lib/supabase';
+import MyBookings from './MyBookings';
+import IdUpload from './IdUpload';
 
 interface Profile {
   full_name: string | null;
@@ -14,7 +16,7 @@ interface Profile {
 
 const ID_COPY: Record<Me['id_status'], { badge: string; cls: string; text: string }> = {
   none: { badge: 'Not uploaded', cls: 'badge-dim', text: 'You will upload one ID (Aadhaar, Voter ID or Driving Licence) with your first booking. It is a one-time step.' },
-  pending: { badge: 'Under review', cls: 'badge-warn', text: 'We are checking your ID. You can still place bookings; we confirm them once your ID is verified.' },
+  pending: { badge: 'Under review', cls: 'badge-warn', text: 'We are checking your ID. You can still book; we confirm bookings once your ID is verified.' },
   verified: { badge: 'Verified', cls: 'badge-ok', text: 'Your ID is verified. You can book in one step.' },
   rejected: { badge: 'Needs re-upload', cls: 'badge-bad', text: 'We could not verify your ID. Please upload a clear photo with your next booking.' },
 };
@@ -25,6 +27,7 @@ export default function AccountApp() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showId, setShowId] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -130,14 +133,22 @@ export default function AccountApp() {
               <span className={id.cls}>{id.badge}</span>
             </div>
             <p className="mt-3 text-sm text-dim leading-relaxed">{id.text}</p>
-          </div>
-          <div className="card p-6">
-            <h2 className="text-lg font-bold">My bookings</h2>
-            <p className="mt-3 text-sm text-dim">Your bookings will appear here. Online booking opens in the next update.</p>
-            <a href="/rent" className="btn-dark mt-4">Browse gear</a>
+            {(p.id_status === 'none' || p.id_status === 'rejected') && (
+              showId ? (
+                <div className="mt-4"><IdUpload onDone={() => { setShowId(false); setP({ ...p, id_status: 'pending' }); }} /></div>
+              ) : <button type="button" className="btn-outline btn-sm mt-4" onClick={() => setShowId(true)}>Upload ID now</button>
+            )}
           </div>
         </aside>
       </div>
+
+      <section id="bookings" className="mt-14 scroll-mt-24">
+        <div className="flex items-end justify-between gap-4 mb-5">
+          <h2 className="text-2xl font-bold">My bookings</h2>
+          <a href="/rent" className="btn-outline btn-sm">+ New booking</a>
+        </div>
+        <MyBookings />
+      </section>
     </div>
   );
 }

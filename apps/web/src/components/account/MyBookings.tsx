@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react';
+import { supabase, friendlyError } from '../../lib/supabase';
+import { inr } from '../../lib/catalog';
+import { fmtWhen } from '../../lib/cart';
+
+type Item = { id: string; qty: number; line_total: number; due_at: string; status: string; parent_item_id: string | null; product: { name: string; slug: string } | null; kit: { name: string; slug: string } | null };
+type Booking = {
+  id: string; ref: string; status: string; pickup_at: string; return_at: string; total: number; deposit_total: number;
+  discount_total: number; subtotal: number; customer_note: string | null; decision_reason: string | null; created_at: string; booking_items: Item[];
+};
+
+export const STATUS: Record<string, { label: string; cls: string; hint: string }> = {
+  pending: { label: 'Waiting for approval', cls: 'badge-warn', hint: 'We will confirm shortly.' },
+  approved: { label: 'Confirmed', cls: 'badge-ok', hint: 'See you at pickup!' },
+  active: { label: 'With you', cls: 'badge-brand', hint: 'Please return on time.' },
+  completed: { label: 'Completed', cls: 'badge-dim', hint: 'Thanks for renting with us.' },
+  rejected: { label: 'Not approved', cls: 'badge-bad', hint: '' },
+  cancelled: { label: 'Cancelled', cls: 'badge-dim', hint: '' },
+  no_show: { label: 'No show', cls: 'badge-bad', hint: '' },
+};
+
+export default function MyBookings() {
+  const [rows, setRows] = useState<Booking[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+
+  async function load() {
+    const { data, error } = await supabase()
+      .from('bookings')
+      .select('id, ref, status, pickup_at, return_at, total, deposit_total, discount_total, subtotal, customer_note, decision_reason, created_at, booking_items(id, qty, line_total, due_at, status, parent_item_id, product:products(name, slug), kit:kits(name, slug))')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) setErr(friendlyError(error));
+    else setRows(data as unknown as Booking[]);
+  }
+  useEffect(() => { load(); }, []);
+
+  async function cancel(b: Booking) {
+    if (!confirm(`Cancel booking ${b.ref}?`)) return;
+    const { error } = await supabase().rpc('cancel_my_booking', { p_booking: b.id, p_reason: null });
+    if (error) alert(friendlyError(error));
+    load();
+  }
+
+  if (err) return <p className="text-bad text-sm">{err}</p>;
+  if (!rows) return <p className="text-dim text-sm">Loading bookings…</p>;
+  if (!rows.length)
+    return (
+      <div className="card p-8 text-center">
+        <p className="font-bold">No bookings yet</p>
+        <p className="mt-1 text-sm text-dim">Find your gear and book it in a minute.</p>
+        <a href="/rent" className="btn-primary mt-5">Browse gear</a>
+      </div>
+    );
+
+  const upcoming = rows.filter((b) => ['pending', 'approved', 'active'].includes(b.status));
+  const past = rows.filter((b) => !upcoming.includes(b));
+
+  const card = (b: Booking) => {
+    const s = STATUS[b.status] ?? { label: b.status, cls: 'badge-dim', hint: '' };
+    const top = b.booking_items.filter((i) => !i.parent_item_id);
+    const isOpen = open === b.id;
+    return (
+      <li key={b.id} className="card overflow-hidden">
+        <button type="button" className="w-full text-left p-5 flex flex-wrap items-start gap-4 hover:bg-soft/40" onClick={() => setOpen(isOpen ? null : b.id)} aria-expanded={isOpen}>
+          <div className="flex-1 min-w-[220px]">
+            <div className="flex items-center gap-2 flex-wrap"><span className="font-mono text-sm font-bold">{b.ref}</span><span className={s.cls}>{s.label}</span></div>
+            <p className="mt-2 font-semibold">{top.map((i) => `${i.kit?.name ?? i.product?.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ')}</p>
+            <p className="mt-1 text-sm text-dim">{fmtWhen(b.pickup_at)} → {fmtWhen(b.return_at)}</p>
+          </div>
+          <div className="text-right"><p className="font-display text-xl font-bold">{inr(b.total)}</p><p className="text-xs text-dim">{isOpen ? 'Hide ▲' : 'Details ▼'}</p></div>
+        </button>
+        {isOpen && (
+          <div className="border-t border-line p-5 space-y-4 text-sm">
+            {s.hint && <p className="text-dim">{s.hint}</p>}
+            {b.decision_reason && <p className="rounded-lg bg-soft px-3 py-2">Note from the shop: {b.decision_reason}</p>}
+            <ul className="divide-y divide-line">
+              {top.map((i) => (
+                <li key={i.id} className="py-2">
+                  <div className="flex justify-between gap-3">
+                    <span>{i.kit?.name ?? i.product?.name} {i.qty > 1 && `×${i.qty}`}</span><span className="font-semibold">{inr(i.line_total)}</span>
+                  </div>
+                  {i.kit && <p className="text-xs text-dim">Includes {b.booking_items.filter((c) => c.parent_item_id === i.id).map((c) => `${c.product?.name}${c.qty > 1 ? ` ×${c.qty}` : ''}`).join(', ')}</p>}
+                  {i.due_at !== b.return_at && <p className="text-xs text-dim">Return by {fmtWhen(i.due_at)}</p>}
+                </li>
+              ))}
+            </ul>
+            <dl className="space-y-1">
+              <div className="flex justify-between"><dt className="text-dim">Rental</dt><dd>{inr(b.subtotal)}</dd></div>
+              {b.discount_total > 0 && <div className="flex justify-between text-ok"><dt>Discounts</dt><dd>− {inr(b.discount_total)}</dd></div>}
+              <div className="flex justify-between font-bold"><dt>Total (pay at shop)</dt><dd>{inr(b.total)}</dd></div>
+              {b.deposit_total > 0 && <div className="flex justify-between"><dt className="text-dim">Refundable deposit</dt><dd>{inr(b.deposit_total)}</dd></div>}
+            </dl>
+            {b.customer_note && <p className="text-dim">Your note: {b.customer_note}</p>}
+            {b.status === 'pending' && <button type="button" className="btn-ghost btn-sm text-bad" onClick={() => cancel(b)}>Cancel booking</button>}
+            {['approved', 'active'].includes(b.status) && <p className="text-xs text-dim">Need more time? Online extensions are coming soon. For now, call or WhatsApp the shop.</p>}
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      {upcoming.length > 0 && <div><h3 className="text-sm font-extrabold uppercase tracking-[0.12em] text-dim mb-3">Upcoming</h3><ul className="space-y-3">{upcoming.map(card)}</ul></div>}
+      {past.length > 0 && <div><h3 className="text-sm font-extrabold uppercase tracking-[0.12em] text-dim mb-3">Past</h3><ul className="space-y-3">{past.map(card)}</ul></div>}
+    </div>
+  );
+}

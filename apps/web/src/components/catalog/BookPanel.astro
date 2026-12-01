@@ -1,13 +1,14 @@
 ---
-import { inr } from '../../lib/catalog';
+import { inr, type Img } from '../../lib/catalog';
+import AddToCart from './AddToCart';
 import { estimate, EXAMPLES } from '../../lib/pricing';
 import { SHOP } from '../../lib/shop';
 
 interface Props {
-  name: string; slug: string; kind: 'product' | 'kit';
+  id: string; img: Img; name: string; slug: string; kind: 'product' | 'kit';
   day: number; hour: number; deposit: number; minHours: number; units?: number;
 }
-const { name, slug, kind, day, hour, deposit, minHours, units } = Astro.props;
+const { id, img, name, slug, kind, day, hour, deposit, minHours, units } = Astro.props;
 const examples = EXAMPLES.filter((e) => e.hours >= minHours);
 const url = new URL(`/${kind === 'kit' ? 'kits' : 'product'}/${slug}`, Astro.site);
 const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Lights Up Kochi, I'd like to rent ${name}. ${url}`)}`;
@@ -37,7 +38,7 @@ const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Lights 
   </ul>
 
   <div class="mt-6 grid gap-2">
-    <button type="button" class="btn-primary h-12 text-[15px]" disabled title="Online booking opens in the next update">Book online, coming soon</button>
-    <a class="btn-dark h-12 text-[15px]" href={wa} target="_blank" rel="noopener">Book on WhatsApp</a>
+    <AddToCart client:visible type={kind} id={id} slug={slug} name={name} img={img} disabled={units === 0} />
+    <a class="btn-ghost h-11 text-sm" href={wa} target="_blank" rel="noopener">Questions? Ask on WhatsApp</a>
   </div>
 </div>

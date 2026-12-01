@@ -4,3 +4,4 @@ Disallow: /account
 Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
+Disallow: /book
