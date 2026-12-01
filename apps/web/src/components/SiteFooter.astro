@@ -1,0 +1,31 @@
+---
+import { SHOP } from '../lib/shop';
+const year = new Date().getFullYear();
+---
+<footer class="mt-24 bg-night text-[#cdd8cb]">
+  <div class="wrap py-14 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <img src="/brand/logo-light-480.webp" alt="Lights Up Kochi" width="480" height="154" class="h-12 w-auto" loading="lazy" />
+      <p class="mt-5 max-w-sm text-sm leading-relaxed">Cameras, lenses, lighting, cinema and audio gear for every great story. Open 24 hours.</p>
+    </div>
+    <div class="text-sm space-y-2">
+      <h2 class="text-white font-bold text-base mb-3">Visit</h2>
+      <p class="leading-relaxed">{SHOP.address}</p>
+      <p><a class="hover:text-brand" href={`tel:${SHOP.phone.replace(/\s/g, '')}`}>{SHOP.phone}</a></p>
+      <p><a class="hover:text-brand" href={SHOP.mapUrl} target="_blank" rel="noopener">Open in Google Maps →</a></p>
+    </div>
+    <div class="text-sm space-y-2">
+      <h2 class="text-white font-bold text-base mb-3">Rent</h2>
+      <p><a class="hover:text-brand" href="/rent">All equipment</a></p>
+      <p><a class="hover:text-brand" href="/kits">Kits &amp; packages</a></p>
+      <p><a class="hover:text-brand" href="/how-it-works">How it works</a></p>
+      <p><a class="hover:text-brand" href="/terms">Rental terms</a></p>
+    </div>
+  </div>
+  <div class="border-t border-white/10">
+    <div class="wrap py-5 text-xs flex flex-wrap gap-3 justify-between">
+      <span>© {year} Lights Up Kochi</span>
+      <a class="hover:text-brand" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener">Chat on WhatsApp</a>
+    </div>
+  </div>
+</footer>

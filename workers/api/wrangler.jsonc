@@ -1,0 +1,25 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "lightsupkochi-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-23",
+	"observability": { "enabled": true },
+
+	// Public values only. Secrets (Resend key etc.) are added later with `wrangler secret put`.
+	"vars": {
+		"SUPABASE_URL": "https://njfskgryyqpopwfydejo.supabase.co",
+		"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_nmZph4AYCK0SNiBX4QgdQg_oshHm85a",
+		"ALLOWED_ORIGINS": "http://localhost:4321,https://lightsupkochi.workers.dev",
+		"MEDIA_PUBLIC_URL": ""
+	},
+
+	"r2_buckets": [
+		// Public product images (served through the r2.dev URL now, media.<domain> at launch)
+		{ "binding": "MEDIA", "bucket_name": "lightsupkochi-media" },
+		// PRIVATE ID documents — never public, only streamed to staff by this worker
+		{ "binding": "KYC", "bucket_name": "lightsupkochi-kyc" }
+	],
+
+	// Daily at 03:00 UTC (08:30 IST): keep the free Supabase project from pausing.
+	"triggers": { "crons": ["0 3 * * *"] }
+}

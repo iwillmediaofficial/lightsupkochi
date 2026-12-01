@@ -1,0 +1,10 @@
+---
+interface Props { eyebrow: string; title: string }
+const { eyebrow, title } = Astro.props;
+---
+<section class="wrap py-20 text-center">
+  <p class="eyebrow">{eyebrow}</p>
+  <h1 class="mt-3 text-4xl font-bold">{title}</h1>
+  <p class="mt-3 text-dim max-w-md mx-auto">Online browsing with live availability opens in the next update. Until then, call or WhatsApp us to book.</p>
+  <a href="/contact" class="btn-primary mt-8">Contact the shop</a>
+</section>

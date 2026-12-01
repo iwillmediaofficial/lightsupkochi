@@ -1,0 +1,9 @@
+---
+import Base from '../../layouts/Base.astro';
+import AdminApp from '../../components/admin/AdminApp';
+---
+<Base title="Admin" noindex bare>
+  <AdminApp client:only="react">
+    <div slot="fallback" class="min-h-dvh grid place-items-center text-dim">Loading admin…</div>
+  </AdminApp>
+</Base>

@@ -1,0 +1,27 @@
+---
+import Base from './Base.astro';
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<Base title={title} noindex bare>
+  <div class="min-h-dvh grid lg:grid-cols-[1fr_1.05fr]">
+    <section class="flex flex-col px-[clamp(20px,5vw,72px)] py-8">
+      <a href="/" class="inline-flex" aria-label="Back to home">
+        <img src="/brand/logo-dark-480.webp" alt="Lights Up Kochi" width="480" height="154" class="h-10 w-auto dark:hidden" />
+        <img src="/brand/logo-light-480.webp" alt="" width="480" height="154" class="h-10 w-auto hidden dark:block" />
+      </a>
+      <div class="flex-1 grid place-items-center py-10"><slot /></div>
+      <p class="text-xs text-dim">Open 24 hours · Vyttila, Kochi</p>
+    </section>
+    <aside class="hidden lg:flex relative overflow-hidden bg-night text-white p-14 flex-col justify-end">
+      <img src="/brand/mark-light.png" alt="" class="absolute -right-24 -top-16 w-[520px] opacity-[0.07] rotate-[-8deg]" />
+      <p class="eyebrow !text-brand">Lights Up Kochi</p>
+      <h2 class="mt-4 text-5xl font-bold leading-[1.02] tracking-[-0.04em] max-w-md">Gear for every <span class="text-brand">great story.</span></h2>
+      <ul class="mt-8 space-y-3 text-[#cfdccd] text-sm">
+        <li>✓ Upload your ID once, then book in one tap</li>
+        <li>✓ Live availability for every camera, lens and light</li>
+        <li>✓ Pick up any time, we are open 24 hours</li>
+      </ul>
+    </aside>
+  </div>
+</Base>

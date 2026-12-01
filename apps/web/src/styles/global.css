@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/dm-sans";
+
+/* Dark mode is class-based so the toggle works regardless of OS setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Lights Up Kochi design tokens
+   Brand green is sampled from the logo (#58f808). It is a FILL colour: always
+   put dark ink on top of it. Use --color-brand-ink for green text on light bg.
+--------------------------------------------------------------------------- */
+@theme {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #58f808;
+  --color-brand-soft: #e6fdd6;
+  --color-brand-ink: #2b7a00;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-night: #101511;
+
+  --color-ok: #1f8a3b;
+  --color-warn: #b26b00;
+  --color-bad: #c0392b;
+  --color-info: #1f6fb2;
+
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
+  --shadow-card: 0 18px 55px #1a27110d;
+}
+
+:root {
+  --bg: #f6f7f2;
+  --surface: #ffffff;
+  --ink: #141a15;
+  --dim: #5f6a60;
+  --line: #e3e7dd;
+  --soft: #edf2e8;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0f1410;
+  --surface: #182019;
+  --ink: #f1f7ee;
+  --dim: #a3afa4;
+  --line: #313b32;
+  --soft: #212b22;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  ::selection { background: var(--color-brand); color: #101511; }
+}
+
+/* Reusable component classes. Tailwind v4: @utility so they can be @apply-ed and combined. */
+@utility wrap { @apply mx-auto w-full max-w-[1440px] px-[clamp(16px,4vw,56px)]; }
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 h-11 text-sm font-bold
+         transition-[transform,background-color,opacity] duration-150 select-none cursor-pointer
+         disabled:opacity-50 disabled:pointer-events-none;
+  &:active { transform: translateY(1px); }
+}
+@utility btn-primary { @apply btn bg-brand text-night hover:brightness-95; }
+@utility btn-dark { @apply btn bg-night text-white hover:bg-black dark:bg-brand dark:text-night; }
+@utility btn-outline { @apply btn border border-line bg-surface text-ink hover:bg-soft; }
+@utility btn-ghost { @apply btn text-dim hover:text-ink hover:bg-soft; }
+@utility btn-danger { @apply btn bg-bad text-white hover:brightness-110; }
+@utility btn-sm { @apply h-9 px-3 text-xs rounded-lg; }
+
+@utility label { @apply block mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-dim; }
+@utility input {
+  @apply w-full h-11 rounded-xl border border-line bg-bg px-3.5 text-[15px] text-ink
+         placeholder:text-dim/70 focus:border-ink focus:outline-none focus:ring-2 focus:ring-brand/60
+         disabled:opacity-70;
+}
+
+@utility card { @apply rounded-2xl border border-line bg-surface; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold; }
+@utility badge-ok { @apply badge bg-ok/12 text-ok; }
+@utility badge-warn { @apply badge bg-warn/12 text-warn; }
+@utility badge-bad { @apply badge bg-bad/12 text-bad; }
+@utility badge-dim { @apply badge bg-soft text-dim; }
+@utility badge-brand { @apply badge bg-brand text-night; }
+
+@utility eyebrow { @apply text-[11px] font-extrabold uppercase tracking-[0.17em] text-brand-ink dark:text-brand; }
+@utility link { @apply font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink; }
+
+@layer base {
+  textarea.input { height: auto; padding-top: 0.625rem; padding-bottom: 0.625rem; }
+}

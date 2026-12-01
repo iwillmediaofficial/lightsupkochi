@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.dev.vars*
+.env.local
+.env.*.local
+*.local.md
+*.log
+.DS_Store
+Thumbs.db
+# reference material kept out of the repo
+reference/

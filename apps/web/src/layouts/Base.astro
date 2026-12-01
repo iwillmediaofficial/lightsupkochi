@@ -1,0 +1,51 @@
+---
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  bare?: boolean; // no header/footer (admin, auth screens)
+}
+const {
+  title,
+  description = 'Camera, lens, lighting and cinema equipment rental in Kochi. Open 24 hours. Book online in one step.',
+  noindex = false,
+  bare = false,
+} = Astro.props;
+const fullTitle = title ? `${title} · Lights Up Kochi` : 'Lights Up Kochi — Camera & Equipment Rental, Kochi';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#101511" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/brand/icon-512.png', Astro.site)} />
+    <script is:inline>
+      // Apply saved theme before paint (no flash)
+      try {
+        const t = localStorage.getItem('luk-theme');
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      } catch {}
+    </script>
+  </head>
+  <body class="min-h-dvh flex flex-col">
+    {!bare && <SiteHeader />}
+    <main class="flex-1"><slot /></main>
+    {!bare && <SiteFooter />}
+  </body>
+</html>

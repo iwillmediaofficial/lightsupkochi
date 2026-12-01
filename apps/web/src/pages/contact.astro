@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { SHOP } from '../lib/shop';
+---
+<Base title="Contact" description="Visit Lights Up Kochi in Vyttila, Kochi. Open 24 hours. Call or WhatsApp to book camera and lighting gear.">
+  <section class="wrap py-14 grid gap-8 lg:grid-cols-2 items-start">
+    <div>
+      <p class="eyebrow">Contact</p>
+      <h1 class="mt-3 text-5xl font-bold">Come say hi.</h1>
+      <p class="mt-4 text-dim text-lg">We are open 24 hours. Pick up and return any time.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn-primary h-12" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener">WhatsApp us</a>
+        <a class="btn-outline h-12" href={`tel:${SHOP.phone.replace(/\s/g, '')}`}>Call {SHOP.phone}</a>
+      </div>
+    </div>
+    <div class="card p-8 space-y-4">
+      <div><p class="label">Address</p><p class="text-lg leading-relaxed">{SHOP.address}</p></div>
+      <div><p class="label">Hours</p><p class="text-lg">{SHOP.hours}</p></div>
+      <a class="btn-dark" href={SHOP.mapUrl} target="_blank" rel="noopener">Open in Google Maps</a>
+    </div>
+  </section>
+</Base>
