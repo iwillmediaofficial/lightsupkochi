@@ -42,7 +42,7 @@ export function useBooking(id: string) {
         offline_payments(id, amount, mode, received_at, notes),
         rental_slips(id, kind, version, created_at),
         booking_events(id, event, data, created_at, created_by),
-        extension_requests(id, status, extra_amount, customer_note, decision_reason, created_at, extension_items(id, booking_item_id, current_due_at, requested_due_at, approved_due_at))`).eq('id', id).single();
+        extension_requests(id, status, extra_amount, customer_note, decision_reason, created_at, extension_items(id, booking_item_id, current_due_at, requested_due_at, approved_due_at))`).eq('id', id).order('created_at', { referencedTable: 'booking_items' }).single();
       if (error) throw error;
       return data as unknown as Booking;
     },

@@ -33,6 +33,7 @@ export default function MyBookings() {
       .from('bookings')
       .select('id, ref, status, pickup_at, return_at, total, deposit_total, discount_total, subtotal, customer_note, decision_reason, created_at, booking_items(id, qty, line_total, due_at, status, parent_item_id, product:products(name, slug), kit:kits(name, slug)), rental_slips(id, kind, version), extension_requests(id, status, extra_amount, decision_reason, created_at)')
       .order('created_at', { ascending: false })
+      .order('created_at', { referencedTable: 'booking_items' })
       .limit(50);
     if (error) setErr(friendlyError(error));
     else setRows(data as unknown as Booking[]);
