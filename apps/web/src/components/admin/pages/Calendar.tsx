@@ -54,7 +54,7 @@ export default function Calendar() {
     });
     data.data?.maint.forEach((m) => {
       const [s, e] = parseRange(m.period);
-      add(m.unit).bars.push({ start: s, end: e, label: 'Maintenance', cls: 'bg-bad/70 text-white', title: m.reason ?? 'Maintenance' });
+      add(m.unit).bars.push({ start: s, end: e, label: 'Maintenance', cls: 'bg-bad text-white dark:text-night', title: m.reason ?? 'Maintenance' });
     });
     const term = q.trim().toLowerCase();
     return [...map.values()].filter((r) => !term || r.product.toLowerCase().includes(term) || r.tag.toLowerCase().includes(term))

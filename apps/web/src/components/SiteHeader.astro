@@ -20,7 +20,7 @@ const path = Astro.url.pathname;
     </a>
     <ul class="hidden lg:flex gap-7 mx-auto text-sm font-bold text-dim">
       {links.map((l) => (
-        <li><a href={l.href} class:list={['hover:text-ink', path.startsWith(l.href) && 'text-ink']}>{l.label}</a></li>
+        <li><a href={l.href} class:list={['inline-block py-3 hover:text-ink', path.startsWith(l.href) && 'text-ink']}>{l.label}</a></li>
       ))}
     </ul>
     <div class="ml-auto lg:ml-0 flex items-center gap-2">

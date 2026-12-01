@@ -7,10 +7,11 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-assets.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "generate-types": "wrangler types"
+    "generate-types": "wrangler types",
+    "deploy": "astro build && node scripts/check-assets.mjs && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",

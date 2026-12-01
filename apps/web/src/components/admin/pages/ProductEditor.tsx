@@ -353,7 +353,7 @@ function Images({ productId, name, canEdit }: { productId: string; name: string;
                     <button type="button" className="btn btn-sm h-7 px-2 bg-white/90 text-night" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left">←</button>
                     <button type="button" className="btn btn-sm h-7 px-2 bg-white/90 text-night" disabled={i === imgs.data!.length - 1} onClick={() => move(i, 1)} aria-label="Move right">→</button>
                   </span>
-                  <button type="button" className="btn btn-sm h-7 px-2 bg-bad text-white" onClick={() => remove(im)}>Remove</button>
+                  <button type="button" className="btn btn-sm h-7 px-2 bg-bad text-white dark:text-night" onClick={() => remove(im)}>Remove</button>
                 </div>
               )}
             </li>

@@ -103,7 +103,7 @@ const jsonLd = {
         {p.related.map((r) => (
           <li>
             <a href={`/product/${r.slug}`} class="card block overflow-hidden hover:border-ink">
-              <div class="aspect-[4/3] bg-soft">{imageUrl(r.img, 400) && <img src={imageUrl(r.img, 400)} alt={r.name} loading="lazy" class="size-full object-cover" />}</div>
+              <div class="aspect-[4/3] bg-soft">{imageUrl(r.img, 800) && <img src={imageUrl(r.img, 800)} srcset={imageSrcSet(r.img)} sizes="(min-width:1024px) 22vw, 48vw" alt={r.name} loading="lazy" width="800" height="600" class="size-full object-cover" />}</div>
               <div class="p-4"><p class="font-bold leading-snug">{r.name}</p><p class="mt-1 text-sm"><b>{inr(r.day)}</b><span class="text-dim"> / day</span></p></div>
             </a>
           </li>

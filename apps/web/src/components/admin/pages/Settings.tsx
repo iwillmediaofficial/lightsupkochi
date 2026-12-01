@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, friendlyError, type Me } from '../../../lib/supabase';
 import { PageHeader, Loading, ErrorBox, useToast, fmtDateTime } from '../ui';
+import { deleteIdDocuments } from '../../../lib/kyc';
 
 type Setting = { key: string; value: unknown; description: string | null; is_public: boolean; updated_at: string };
 
@@ -56,6 +57,7 @@ export default function Settings({ me }: { me: Me }) {
       <PageHeader title="Settings" sub={canEdit ? 'Changes apply immediately and are recorded in the audit log.' : 'Only the owner can change settings.'} />
       <div className="space-y-8">
         {canEdit && <EmailPanel testMode={all.email_test_mode?.value === true} inbox={String(all.email_test_inbox?.value ?? '')} />}
+        {canEdit && <PrivacyPanel months={Number(all.id_retention_months?.value ?? 24)} />}
         {GROUPS.map((g) => (
           <section key={g.title}>
             <h2 className="text-sm font-extrabold uppercase tracking-[0.12em] text-dim mb-3">{g.title}</h2>
@@ -193,6 +195,48 @@ function EmailPanel({ testMode, inbox }: { testMode: boolean; inbox: string }) {
             </table>
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+type Cand = { doc_id: string; user_id: string; full_name: string | null; phone: string | null; last_activity: string; front_key: string; back_key: string | null };
+
+function PrivacyPanel({ months }: { months: number }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const q = useQuery({
+    queryKey: ['id-retention'],
+    queryFn: async () => {
+      const { data, error } = await supabase().rpc('id_retention_candidates');
+      if (error) throw error;
+      return data as Cand[];
+    },
+  });
+  async function purge() {
+    const list = q.data ?? [];
+    if (!list.length || !confirm(`Permanently delete ${list.length} ID document(s)? The photos cannot be recovered. Customers will be asked for an ID again if they book.`)) return;
+    try {
+      setBusy('Deleting…');
+      const n = await deleteIdDocuments(list.map((c) => ({ id: c.doc_id, front_key: c.front_key, back_key: c.back_key })), (d) => setBusy(`Deleting ${d} of ${list.length}…`));
+      toast(`${n} ID document(s) deleted`);
+      qc.invalidateQueries();
+    } catch (e) {
+      toast(friendlyError(e), false);
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <section>
+      <h2 className="text-sm font-extrabold uppercase tracking-[0.12em] text-dim mb-3">Privacy: ID documents</h2>
+      <div className="card p-5 flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-[240px] text-sm">
+          <p>IDs of customers with no activity for <b>{months} months</b> should be deleted (change the period below under Privacy).</p>
+          <p className="mt-1 text-dim">{q.isLoading ? 'Checking…' : q.data?.length ? `${q.data.length} ID document(s) are past the limit.` : 'Nothing to delete right now.'}</p>
+        </div>
+        <button className="btn-danger btn-sm" disabled={!q.data?.length || !!busy} onClick={purge}>{busy ?? `Delete ${q.data?.length ?? 0} expired IDs`}</button>
       </div>
     </section>
   );

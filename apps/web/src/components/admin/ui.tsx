@@ -62,7 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="fixed bottom-4 right-4 z-50 space-y-2" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-card ${t.ok ? 'bg-night text-white' : 'bg-bad text-white'}`}>
+          <div key={t.id} className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-card ${t.ok ? 'bg-night text-white' : 'bg-bad text-white dark:text-night'}`}>
             {t.text}
           </div>
         ))}

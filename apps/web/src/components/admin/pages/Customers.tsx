@@ -5,6 +5,7 @@ import { fmtWhen } from '../../../lib/cart';
 import { STATUS } from '../../account/MyBookings';
 import IdViewer from '../IdViewer';
 import StaffIdCapture from '../StaffIdCapture';
+import { deleteIdDocuments } from '../../../lib/kyc';
 import { PageHeader, Loading, ErrorBox, Empty, useToast, inr, fmtDateTime } from '../ui';
 
 type Row = { id: string; full_name: string | null; phone: string | null; email: string | null; id_status: string; is_blacklisted: boolean; is_walkin: boolean; created_at: string; bookings: { count: number }[] };
@@ -189,6 +190,16 @@ function CustomerDetail({ id, me }: { id: string; me: Me }) {
               </div>
             )}
             {p.phone && <a className="btn-outline btn-sm" target="_blank" rel="noopener" href={`https://wa.me/91${String(p.phone).replace(/\D/g, '').slice(-10)}`}>WhatsApp</a>}
+            {me.role === 'owner' && p.id_status !== 'none' && (
+              <button className="btn-ghost btn-sm text-bad block" onClick={async () => {
+                if (!confirm("Permanently delete this customer's ID photos? Use this when a customer asks you to remove their data. They will need to upload an ID again to book.")) return;
+                try {
+                  const { data } = await supabase().from('id_documents').select('id, front_key, back_key').eq('user_id', id);
+                  const n = await deleteIdDocuments(data ?? []);
+                  toast(`${n} ID document(s) deleted`); refresh();
+                } catch (e) { toast(friendlyError(e), false); }
+              }}>Delete ID documents</button>
+            )}
           </section>
         </aside>
       </div>

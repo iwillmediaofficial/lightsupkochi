@@ -16,6 +16,7 @@ import WalkIn from './pages/WalkIn';
 import Customers from './pages/Customers';
 import Calendar from './pages/Calendar';
 import Extensions from './pages/Extensions';
+import Reports from './pages/Reports';
 import LiveAlerts, { useNavCounts, DesktopAlertsButton } from './LiveAlerts';
 
 /**
@@ -42,7 +43,7 @@ export const ROUTES: Route[] = [
   { path: 'categories', label: 'Categories', min: 'manager', icon: I('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM17.5 13v7M14 16.5h7'), page: () => <Categories /> },
   { path: 'pricing', label: 'Pricing rules', min: 'manager', icon: I('M20 12l-8 8-9-9V3h8z M7.5 7.5h.01'), page: () => <Pricing /> },
   { path: 'customers', label: 'Customers', min: 'staff', icon: I('M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8'), page: ({ me, sub }) => <Customers me={me} sub={sub} /> },
-  { path: 'reports', label: 'Reports', min: 'owner', icon: I('M3 3v18h18M7 15l4-4 3 3 5-6'), soon: 'Phase 6' },
+  { path: 'reports', label: 'Reports', min: 'owner', icon: I('M3 3v18h18M7 15l4-4 3 3 5-6'), page: () => <Reports /> },
   { path: 'staff', label: 'Staff', min: 'owner', icon: I('M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'), page: () => <Staff /> },
   { path: 'settings', label: 'Settings', min: 'staff', icon: I('M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z'), page: ({ me }) => <Settings me={me} /> },
   { path: 'audit', label: 'Audit log', min: 'owner', icon: I('M9 12h6M9 16h6M9 8h6M5 3h14v18H5z'), page: () => <AuditLog /> },
@@ -158,7 +159,7 @@ function SideNav({ visible, route }: { visible: Route[]; route: Route }) {
           <a key={r.path} href={`#/${r.path}`} aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold ${active ? 'bg-brand text-night' : 'hover:bg-white/8 hover:text-white'}`}>
             {r.icon}<span className="flex-1">{r.label}</span>
-            {n > 0 && <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-extrabold grid place-items-center ${active ? 'bg-night text-brand' : 'bg-warn text-white'}`} aria-label={`${n} waiting`}>{n}</span>}
+            {n > 0 && <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-extrabold grid place-items-center ${active ? 'bg-night text-brand' : 'bg-[#f2a93b] text-night'}`} aria-label={`${n} waiting`}>{n}</span>}
           </a>
         );
       })}

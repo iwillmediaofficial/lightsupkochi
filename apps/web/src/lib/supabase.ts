@@ -50,6 +50,7 @@ export function friendlyError(e: unknown): string {
   if (/User already registered/i.test(msg)) return 'An account with this email already exists. Try logging in.';
   if (/Password should be at least/i.test(msg)) return 'Password must be at least 8 characters.';
   if (/rate limit/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
+  if (/captcha/i.test(msg)) return 'The security check failed. Please try again.';
   if (/phone_format/i.test(msg)) return 'Enter a valid 10-digit phone number.';
   if (/pincode_format/i.test(msg)) return 'Enter a valid 6-digit PIN code.';
   if (/permission denied|42501/i.test(msg)) return 'You do not have permission to do that.';

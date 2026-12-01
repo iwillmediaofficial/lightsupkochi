@@ -155,6 +155,15 @@ app.get('/kyc/file', requireRole('staff'), async (c) => {
   });
 });
 
+// Owner deletes an ID file (retention clean-up or a customer's "delete my data" request).
+// Owner-only; the admin then removes the database record with purge_id_documents().
+app.delete('/kyc/file', requireRole('owner'), async (c) => {
+  const key = c.req.query('key') ?? '';
+  if (!/^kyc\/[0-9a-f-]{36}\/[0-9A-Za-z-]{4,40}-(front|back)\.(jpg|png|webp)$/.test(key)) return c.json({ error: 'Bad key' }, 400);
+  await c.env.KYC.delete(key);
+  return c.json({ ok: true });
+});
+
 /* ---------------------------------------------- product media (public) */
 
 // Managers upload pre-resized WebP images (the browser makes 400/800/1600 px versions).

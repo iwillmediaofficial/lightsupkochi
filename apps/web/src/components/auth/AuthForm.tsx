@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import Turnstile, { turnstileEnabled, type TurnstileHandle } from './Turnstile';
 import { supabase, fetchMe, friendlyError, atLeast } from '../../lib/supabase';
 
 type Mode = 'login' | 'signup' | 'forgot';
@@ -15,6 +16,8 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [showPw, setShowPw] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const ts = useRef<TurnstileHandle>(null);
 
   async function afterLogin() {
     const me = await fetchMe();
@@ -32,11 +35,16 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
     const password = String(f.get('password') ?? '');
     setError(null);
     setInfo(null);
+    if (turnstileEnabled() && !captcha) {
+      setError('Please wait for the security check to finish.');
+      return;
+    }
+    const captchaToken = captcha ?? undefined;
     setBusy(true);
     try {
       const sb = supabase();
       if (mode === 'login') {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } });
         if (error) throw error;
         await afterLogin();
       } else if (mode === 'signup') {
@@ -48,7 +56,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
         const { data, error } = await sb.auth.signUp({
           email,
           password,
-          options: { data: { full_name, phone }, emailRedirectTo: `${location.origin}/account` },
+          options: { data: { full_name, phone }, emailRedirectTo: `${location.origin}/account`, captchaToken },
         });
         if (error) throw error;
         if (data.session) await afterLogin();
@@ -56,6 +64,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
       } else {
         const { error } = await sb.auth.resetPasswordForEmail(email, {
           redirectTo: `${location.origin}/reset-password`,
+          captchaToken,
         });
         if (error) throw error;
         setInfo('If an account exists for this email, a reset link is on its way.');
@@ -64,6 +73,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
       setError(friendlyError(err));
     } finally {
       setBusy(false);
+      ts.current?.reset(); // tokens are single-use
     }
   }
 
@@ -130,6 +140,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
           </div>
         )}
 
+        <Turnstile ref={ts} onToken={setCaptcha} />
         {error && <p role="alert" className="rounded-xl bg-bad/10 text-bad text-sm px-3.5 py-2.5">{error}</p>}
         {info && <p role="status" className="rounded-xl bg-brand-soft text-brand-ink text-sm px-3.5 py-2.5 dark:bg-brand/15 dark:text-brand">{info}</p>}
 

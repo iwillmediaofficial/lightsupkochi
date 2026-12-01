@@ -4,6 +4,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
   readonly PUBLIC_API_URL?: string;
   readonly PUBLIC_MEDIA_URL?: string;
+  readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

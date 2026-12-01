@@ -113,6 +113,7 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
         </select>
       </div>
 
+      <h2 className="sr-only">Equipment</h2>
       <p className="mt-5 text-sm text-dim" aria-live="polite">
         {results.length} {results.length === 1 ? 'item' : 'items'}
         {category ? ` in ${catName[category] ?? category}` : ''}
