@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import CatalogBrowser from './CatalogBrowser';
+import type { Snapshot } from '../../lib/catalog';
+
+interface Props { snapshot: Snapshot; category: string | null }
+const { snapshot, category } = Astro.props;
+const cat = snapshot.categories.find((c) => c.slug === category);
+const title = cat ? `${cat.name} for rent in Kochi` : 'Rent camera & film equipment in Kochi';
+const description = cat
+  ? `Rent ${cat.name.toLowerCase()} in Kochi from Lights Up Kochi. ${cat.description ?? ''} Hourly and daily rates, open 24 hours.`
+  : 'Browse cameras, lenses, lighting, cinema and audio gear for rent in Kochi. Live availability, hourly pricing, open 24 hours.';
+---
+<Base title={cat ? cat.name : 'Rent equipment'} description={description}>
+  <section class="wrap pt-10 pb-4">
+    <p class="eyebrow">{cat ? 'Category' : 'Catalog'}</p>
+    <h1 class="mt-2 text-4xl lg:text-5xl font-bold">{title}</h1>
+    <p class="mt-3 text-dim max-w-2xl">Hourly or daily rates. Pick up and return any time — we are open 24 hours in Vyttila.</p>
+  </section>
+  <section class="wrap pb-10">
+    <CatalogBrowser client:load snapshot={snapshot} initialCategory={category} />
+  </section>
+</Base>

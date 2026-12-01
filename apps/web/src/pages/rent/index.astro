@@ -1,0 +1,11 @@
+---
+export const prerender = false;
+import RentPage from '../../components/catalog/RentPage.astro';
+import { getSnapshot, cachePublic } from '../../lib/catalog';
+const snapshot = await getSnapshot();
+cachePublic(Astro.response.headers);
+// old links used /rent?category=slug
+const legacy = Astro.url.searchParams.get('category');
+if (legacy && snapshot.categories.some((c) => c.slug === legacy)) return Astro.redirect(`/rent/${legacy}`, 301);
+---
+<RentPage snapshot={snapshot} category={null} />

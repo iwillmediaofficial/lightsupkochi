@@ -6,6 +6,10 @@ import Dashboard from './pages/Dashboard';
 import Staff from './pages/Staff';
 import Settings from './pages/Settings';
 import AuditLog from './pages/AuditLog';
+import Products from './pages/Products';
+import Categories from './pages/Categories';
+import Kits from './pages/Kits';
+import Inventory from './pages/Inventory';
 
 /**
  * Admin single-page app. Served as ONE static file (/admin) with hash routes
@@ -13,7 +17,7 @@ import AuditLog from './pages/AuditLog';
  * Every query is still enforced by row-level security in the database.
  */
 
-type Route = { path: string; label: string; min: AppRole; icon: ReactNode; page?: (p: { me: Me }) => ReactNode; soon?: string };
+type Route = { path: string; label: string; min: AppRole; icon: ReactNode; page?: (p: { me: Me; sub: string }) => ReactNode; soon?: string };
 
 const I = (d: string) => (
   <svg viewBox="0 0 24 24" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -24,9 +28,10 @@ export const ROUTES: Route[] = [
   { path: 'bookings', label: 'Bookings', min: 'staff', icon: I('M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z'), soon: 'Phase 4' },
   { path: 'walk-in', label: 'Walk-in booking', min: 'staff', icon: I('M12 5v14M5 12h14'), soon: 'Phase 4' },
   { path: 'calendar', label: 'Availability', min: 'staff', icon: I('M4 6h16M4 12h16M4 18h10'), soon: 'Phase 4' },
-  { path: 'products', label: 'Products', min: 'staff', icon: I('M21 16V8l-9-5-9 5v8l9 5 9-5zM3.3 7L12 12l8.7-5M12 22V12'), soon: 'Phase 2' },
-  { path: 'kits', label: 'Kits', min: 'staff', icon: I('M4 7h16v13H4zM9 7V4h6v3'), soon: 'Phase 2' },
-  { path: 'inventory', label: 'Units & stock', min: 'staff', icon: I('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'), soon: 'Phase 2' },
+  { path: 'products', label: 'Products', min: 'staff', icon: I('M21 16V8l-9-5-9 5v8l9 5 9-5zM3.3 7L12 12l8.7-5M12 22V12'), page: ({ me, sub }) => <Products me={me} sub={sub} /> },
+  { path: 'kits', label: 'Kits', min: 'staff', icon: I('M4 7h16v13H4zM9 7V4h6v3'), page: ({ me, sub }) => <Kits me={me} sub={sub} /> },
+  { path: 'inventory', label: 'Units & stock', min: 'staff', icon: I('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'), page: ({ me }) => <Inventory me={me} /> },
+  { path: 'categories', label: 'Categories', min: 'manager', icon: I('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM17.5 13v7M14 16.5h7'), page: () => <Categories /> },
   { path: 'pricing', label: 'Pricing rules', min: 'manager', icon: I('M20 12l-8 8-9-9V3h8z M7.5 7.5h.01'), soon: 'Phase 3' },
   { path: 'customers', label: 'Customers', min: 'staff', icon: I('M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8'), soon: 'Phase 4' },
   { path: 'reports', label: 'Reports', min: 'owner', icon: I('M3 3v18h18M7 15l4-4 3 3 5-6'), soon: 'Phase 6' },
@@ -81,7 +86,11 @@ export default function AdminApp() {
     );
 
   const visible = ROUTES.filter((r) => atLeast(me.role, r.min));
-  const route = visible.find((r) => r.path === path) ?? visible[0];
+  const route =
+    visible.find((r) => r.path === path) ??
+    visible.find((r) => r.path && !r.soon && path.startsWith(r.path + '/')) ??
+    visible[0];
+  const sub = route.path && path.startsWith(route.path + '/') ? path.slice(route.path.length + 1) : '';
 
   async function logout() {
     await supabase().auth.signOut();
@@ -130,7 +139,7 @@ export default function AdminApp() {
               <button className="btn-outline btn-sm w-9 px-0" onClick={() => setNavOpen(true)} aria-label="Open menu">☰</button>
               <span className="font-bold">{route.label}</span>
             </header>
-            <main className="p-4 sm:p-6 lg:p-10 max-w-[1280px]">{route.page?.({ me })}</main>
+            <main className="p-4 sm:p-6 lg:p-10 max-w-[1280px]">{route.page?.({ me, sub })}</main>
           </div>
         </div>
       </ToastProvider>

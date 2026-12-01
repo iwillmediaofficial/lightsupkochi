@@ -41,8 +41,9 @@ export default function Dashboard({ me }: { me: Me }) {
       <div className="mt-8 card p-6">
         <h2 className="font-bold text-lg">Build progress</h2>
         <p className="mt-2 text-sm text-dim leading-relaxed">
-          Phase 1 (foundation) is live: accounts, roles, staff invites, settings and the audit log.
-          Products and the public catalog arrive in Phase 2, bookings in Phases 3–4. Greyed-out menu items show what is coming.
+          Phases 1–2 are live: accounts, roles, staff, settings, audit log, and the full catalog (products, photos,
+          units, kits, categories, CSV import/export). Pricing rules and online booking arrive in Phase 3, operations in Phase 4.
+          Products tagged “sample price” came from the old website: review their prices before launch.
         </p>
       </div>
     </>

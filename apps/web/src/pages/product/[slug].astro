@@ -1,0 +1,126 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import BookPanel from '../../components/catalog/BookPanel.astro';
+import { getProduct, cachePublic, imageUrl, imageSrcSet, inr } from '../../lib/catalog';
+
+const p = await getProduct(Astro.params.slug!);
+if (!p) return new Response(null, { status: 404 });
+cachePublic(Astro.response.headers);
+
+const images = p.images.length ? p.images : [];
+const specs = Object.entries(p.specs ?? {});
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: p.name,
+  brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
+  description: p.summary ?? p.description ?? undefined,
+  image: images.map((i) => imageUrl(i, 1600)),
+  offers: {
+    '@type': 'Offer',
+    priceCurrency: 'INR',
+    price: p.day,
+    availability: p.units > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    seller: { '@type': 'LocalBusiness', name: 'Lights Up Kochi' },
+  },
+};
+---
+<Base title={`${p.name} on rent`} description={`Rent ${p.name} in Kochi from ${inr(p.day)}/day or ${inr(p.hour)}/hour. ${p.summary ?? ''} Open 24 hours, Vyttila.`}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <nav class="wrap pt-6 text-sm text-dim" aria-label="Breadcrumb">
+    <a href="/rent" class="hover:text-ink">Rent</a>
+    {p.category && <> / <a href={`/rent/${p.category.slug}`} class="hover:text-ink">{p.category.name}</a></>}
+    <span> / </span><span class="text-ink">{p.name}</span>
+  </nav>
+
+  <section class="wrap pt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr] items-start">
+    <!-- gallery -->
+    <div>
+      <div class="card overflow-hidden aspect-[4/3] bg-soft">
+        {images[0] ? (
+          <img id="mainImg" src={imageUrl(images[0], 1600)} srcset={imageSrcSet(images[0])} sizes="(min-width:1024px) 55vw, 100vw"
+               alt={images[0].alt ?? p.name} width="1600" height="1200" class="size-full object-cover" fetchpriority="high" />
+        ) : <div class="size-full grid place-items-center text-dim">No photo yet</div>}
+      </div>
+      {images.length > 1 && (
+        <ul class="mt-3 grid grid-cols-5 gap-2" id="thumbs">
+          {images.map((img, i) => (
+            <li>
+              <button type="button" class:list={['block w-full aspect-square rounded-xl overflow-hidden border-2', i === 0 ? 'border-ink' : 'border-transparent']}
+                      data-src={imageUrl(img, 1600)} data-srcset={imageSrcSet(img)} aria-label={`Show photo ${i + 1}`}>
+                <img src={imageUrl(img, 400)} alt="" loading="lazy" class="size-full object-cover" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    <!-- details -->
+    <div class="lg:sticky lg:top-24">
+      {p.brand && <p class="eyebrow">{p.brand}</p>}
+      <h1 class="mt-2 text-4xl font-bold leading-tight">{p.name}</h1>
+      {p.summary && <p class="mt-3 text-lg text-dim">{p.summary}</p>}
+      <BookPanel name={p.name} slug={p.slug} kind="product" day={p.day} hour={p.hour} deposit={p.deposit} minHours={p.min_hours} units={p.units} />
+    </div>
+  </section>
+
+  {(p.description || specs.length > 0) && (
+    <section class="wrap mt-16 grid gap-10 lg:grid-cols-[1.15fr_1fr]">
+      {p.description && (
+        <div>
+          <h2 class="text-2xl font-bold">About this gear</h2>
+          <div class="mt-4 text-dim leading-relaxed whitespace-pre-line">{p.description}</div>
+        </div>
+      )}
+      {specs.length > 0 && (
+        <div>
+          <h2 class="text-2xl font-bold">Specifications</h2>
+          <dl class="mt-4 card divide-y divide-line">
+            {specs.map(([k, v]) => (
+              <div class="flex justify-between gap-4 px-5 py-3 text-sm"><dt class="text-dim">{k}</dt><dd class="font-semibold text-right">{v}</dd></div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </section>
+  )}
+
+  {p.kits.length > 0 && (
+    <section class="wrap mt-12">
+      <h2 class="text-xl font-bold">Also in these kits</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {p.kits.map((k) => <a href={`/kits/${k.slug}`} class="btn-outline btn-sm">{k.name}</a>)}
+      </div>
+    </section>
+  )}
+
+  {p.related.length > 0 && (
+    <section class="wrap mt-16">
+      <h2 class="text-2xl font-bold">You might also need</h2>
+      <ul class="mt-5 grid gap-4 grid-cols-2 lg:grid-cols-4">
+        {p.related.map((r) => (
+          <li>
+            <a href={`/product/${r.slug}`} class="card block overflow-hidden hover:border-ink">
+              <div class="aspect-[4/3] bg-soft">{imageUrl(r.img, 400) && <img src={imageUrl(r.img, 400)} alt={r.name} loading="lazy" class="size-full object-cover" />}</div>
+              <div class="p-4"><p class="font-bold leading-snug">{r.name}</p><p class="mt-1 text-sm"><b>{inr(r.day)}</b><span class="text-dim"> / day</span></p></div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <script>
+    document.getElementById('thumbs')?.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button');
+      const main = document.getElementById('mainImg') as HTMLImageElement | null;
+      if (!btn || !main) return;
+      main.src = btn.dataset.src!;
+      if (btn.dataset.srcset) main.srcset = btn.dataset.srcset;
+      document.querySelectorAll('#thumbs button').forEach((b) => b.classList.replace('border-ink', 'border-transparent'));
+      btn.classList.replace('border-transparent', 'border-ink');
+    });
+  </script>
+</Base>

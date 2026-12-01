@@ -1,0 +1,43 @@
+---
+import { inr } from '../../lib/catalog';
+import { estimate, EXAMPLES } from '../../lib/pricing';
+import { SHOP } from '../../lib/shop';
+
+interface Props {
+  name: string; slug: string; kind: 'product' | 'kit';
+  day: number; hour: number; deposit: number; minHours: number; units?: number;
+}
+const { name, slug, kind, day, hour, deposit, minHours, units } = Astro.props;
+const examples = EXAMPLES.filter((e) => e.hours >= minHours);
+const url = new URL(`/${kind === 'kit' ? 'kits' : 'product'}/${slug}`, Astro.site);
+const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Lights Up Kochi, I'd like to rent ${name}. ${url}`)}`;
+---
+<div class="mt-6 card p-6">
+  <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
+    <p><span class="font-display text-4xl font-bold">{inr(day)}</span><span class="text-dim"> / 24 hours</span></p>
+    <p class="text-lg"><span class="font-bold">{inr(hour)}</span><span class="text-dim"> / extra hour</span></p>
+  </div>
+  <p class="mt-2 text-sm text-dim">Minimum {minHours} hours. Extra hours never cost more than one extra day.</p>
+
+  <table class="mt-5 w-full text-sm">
+    <caption class="text-left text-[11px] font-extrabold uppercase tracking-[0.12em] text-dim mb-2">Price examples</caption>
+    <tbody class="divide-y divide-line">
+      {examples.map((e) => (
+        <tr><td class="py-2 text-dim">{e.label}</td><td class="py-2 text-right font-semibold">{inr(estimate(day, hour, e.hours))}</td></tr>
+      ))}
+    </tbody>
+  </table>
+
+  <ul class="mt-5 space-y-1.5 text-sm">
+    {deposit > 0 && <li>🔒 Refundable deposit <b>{inr(deposit)}</b>, paid at pickup</li>}
+    {units !== undefined && (units > 0
+      ? <li class="text-ok font-semibold">● {units} {units === 1 ? 'unit' : 'units'} in our inventory</li>
+      : <li class="text-warn font-semibold">● Currently unavailable, ask us for the next free date</li>)}
+    <li>🕑 Pick up and return any time, open 24 hours</li>
+  </ul>
+
+  <div class="mt-6 grid gap-2">
+    <button type="button" class="btn-primary h-12 text-[15px]" disabled title="Online booking opens in the next update">Book online, coming soon</button>
+    <a class="btn-dark h-12 text-[15px]" href={wa} target="_blank" rel="noopener">Book on WhatsApp</a>
+  </div>
+</div>

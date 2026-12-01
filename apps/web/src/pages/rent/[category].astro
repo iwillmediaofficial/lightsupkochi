@@ -1,0 +1,10 @@
+---
+export const prerender = false;
+import RentPage from '../../components/catalog/RentPage.astro';
+import { getSnapshot, cachePublic } from '../../lib/catalog';
+const snapshot = await getSnapshot();
+const { category } = Astro.params;
+if (!snapshot.categories.some((c) => c.slug === category)) return new Response(null, { status: 404 });
+cachePublic(Astro.response.headers);
+---
+<RentPage snapshot={snapshot} category={category!} />

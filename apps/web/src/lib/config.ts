@@ -6,5 +6,6 @@
 export const CONFIG = {
   supabaseUrl: import.meta.env.PUBLIC_SUPABASE_URL || 'https://njfskgryyqpopwfydejo.supabase.co',
   supabaseKey: import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_nmZph4AYCK0SNiBX4QgdQg_oshHm85a',
+  mediaUrl: import.meta.env.PUBLIC_MEDIA_URL || 'https://pub-a844af9e6f854a87bba5a2a8d79425a2.r2.dev',
   apiUrl: import.meta.env.PUBLIC_API_URL || (import.meta.env.DEV ? 'http://localhost:8787' : 'https://lightsupkochi-api.iwillmediaofficial.workers.dev'),
 } as const;

@@ -1,0 +1,30 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import ProductCard from '../../components/catalog/ProductCard';
+import { getSnapshot, cachePublic } from '../../lib/catalog';
+const snapshot = await getSnapshot();
+cachePublic(Astro.response.headers);
+---
+<Base title="Kits & packages" description="Ready-made camera, lighting and audio kits for weddings, interviews, short films and more. Rent in Kochi, open 24 hours.">
+  <section class="wrap pt-10">
+    <p class="eyebrow">Kits & packages</p>
+    <h1 class="mt-2 text-4xl lg:text-5xl font-bold">Everything for the shoot, in one booking.</h1>
+    <p class="mt-3 text-dim max-w-2xl">Bundles cost less than renting each item. A kit is available when every item in it is free.</p>
+  </section>
+  <section class="wrap mt-8">
+    {snapshot.kits.length === 0 ? (
+      <div class="card p-10 text-center">
+        <p class="font-bold">Kits are being put together</p>
+        <p class="mt-1 text-sm text-dim">Meanwhile, browse individual gear or ask us to build a package for your shoot.</p>
+        <div class="mt-5 flex justify-center gap-2"><a href="/rent" class="btn-primary">Browse gear</a><a href="/contact" class="btn-outline">Contact us</a></div>
+      </div>
+    ) : (
+      <ul class="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        {snapshot.kits.map((k) => (
+          <li><ProductCard item={{ href: `/kits/${k.slug}`, name: k.name, eyebrow: `Kit · ${k.items} items`, summary: k.summary, day: k.day, hour: k.hour, img: k.img }} /></li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Base>

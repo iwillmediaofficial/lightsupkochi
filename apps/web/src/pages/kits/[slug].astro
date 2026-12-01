@@ -1,0 +1,45 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import BookPanel from '../../components/catalog/BookPanel.astro';
+import { getKit, cachePublic, imageUrl, inr } from '../../lib/catalog';
+
+const k = await getKit(Astro.params.slug!);
+if (!k) return new Response(null, { status: 404 });
+cachePublic(Astro.response.headers);
+const cover = imageUrl(k.img, 1600) ?? imageUrl(k.items[0]?.img ?? null, 1600);
+const saving = Math.max(0, k.value - k.day);
+---
+<Base title={`${k.name} kit on rent`} description={`Rent the ${k.name} kit in Kochi for ${inr(k.day)}/day. ${k.summary ?? ''}`}>
+  <nav class="wrap pt-6 text-sm text-dim" aria-label="Breadcrumb">
+    <a href="/kits" class="hover:text-ink">Kits</a> / <span class="text-ink">{k.name}</span>
+  </nav>
+  <section class="wrap pt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr] items-start">
+    <div>
+      <div class="card overflow-hidden aspect-[4/3] bg-soft">
+        {cover ? <img src={cover} alt={k.name} class="size-full object-cover" fetchpriority="high" /> : <div class="size-full grid place-items-center text-dim">Kit</div>}
+      </div>
+      <h2 class="mt-10 text-2xl font-bold">What's in the kit</h2>
+      <ul class="mt-4 card divide-y divide-line">
+        {k.items.map((i) => (
+          <li class="flex items-center gap-4 p-4">
+            <div class="size-14 rounded-xl overflow-hidden bg-soft shrink-0">{imageUrl(i.img, 400) && <img src={imageUrl(i.img, 400)} alt="" loading="lazy" class="size-full object-cover" />}</div>
+            <div class="flex-1 min-w-0">
+              {i.published ? <a href={`/product/${i.slug}`} class="font-semibold hover:underline">{i.name}</a> : <span class="font-semibold">{i.name}</span>}
+              <p class="text-xs text-dim">{inr(i.day)}/day if rented alone</p>
+            </div>
+            <span class="badge-dim">× {i.qty}</span>
+          </li>
+        ))}
+      </ul>
+      {k.description && <p class="mt-8 text-dim leading-relaxed whitespace-pre-line">{k.description}</p>}
+    </div>
+    <div class="lg:sticky lg:top-24">
+      <p class="eyebrow">Kit · {k.items.length} items</p>
+      <h1 class="mt-2 text-4xl font-bold leading-tight">{k.name}</h1>
+      {k.summary && <p class="mt-3 text-lg text-dim">{k.summary}</p>}
+      {saving > 0 && <p class="mt-4 badge-brand !text-sm !px-3 !py-1">Save {inr(saving)} per day vs renting separately</p>}
+      <BookPanel name={k.name} slug={k.slug} kind="kit" day={k.day} hour={k.hour} deposit={k.deposit} minHours={k.min_hours} />
+    </div>
+  </section>
+</Base>

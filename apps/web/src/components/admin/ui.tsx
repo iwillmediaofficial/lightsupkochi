@@ -73,3 +73,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/* ---------- modal ---------- */
+export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/50" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`card w-full ${wide ? 'max-w-3xl' : 'max-w-md'} max-h-[90dvh] overflow-y-auto p-6 shadow-card`}>
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button className="btn-ghost btn-sm w-9 px-0" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+      <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-brand' : 'bg-line'} disabled:opacity-60`}>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      </button>
+      <span className="text-sm font-semibold">{label}</span>
+    </label>
+  );
+}
+
+export const inr = (n: number | null | undefined) => (n == null ? '—' : '₹' + Math.round(Number(n)).toLocaleString('en-IN'));

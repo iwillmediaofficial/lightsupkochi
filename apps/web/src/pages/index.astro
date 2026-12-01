@@ -1,12 +1,15 @@
 ---
+export const prerender = false;
 import Base from '../layouts/Base.astro';
-const categories = [
-  { name: 'Cameras', slug: 'cameras', blurb: 'DSLR, mirrorless & full frame' },
-  { name: 'Lenses', slug: 'lenses', blurb: 'Primes, zooms & cine glass' },
-  { name: 'Lighting', slug: 'lighting', blurb: 'LED panels, COBs & modifiers' },
-  { name: 'Cinema', slug: 'cinema', blurb: 'Cine cameras, gimbals & rigs' },
-  { name: 'Audio & more', slug: 'audio', blurb: 'Mics, recorders & accessories' },
-];
+import ProductCard from '../components/catalog/ProductCard';
+import { getSnapshot, cachePublic } from '../lib/catalog';
+const snapshot = await getSnapshot();
+cachePublic(Astro.response.headers);
+const counts: Record<string, number> = {};
+snapshot.products.forEach((p) => p.category && (counts[p.category] = (counts[p.category] ?? 0) + 1));
+const categories = snapshot.categories.map((c) => ({ name: c.name, slug: c.slug, blurb: c.description ?? '', count: counts[c.slug] ?? 0 }));
+const catName = Object.fromEntries(snapshot.categories.map((c) => [c.slug, c.name]));
+const featured = snapshot.products.filter((p) => p.featured).slice(0, 8);
 const steps = [
   ['Pick your gear', 'Browse live availability and choose your pickup and return time.'],
   ['Book in one step', 'Log in and confirm. First time only: upload one ID.'],
@@ -41,14 +44,28 @@ const steps = [
     <h2 class="mt-3 text-4xl font-bold">What are you shooting?</h2>
     <div class="mt-8 grid gap-4 grid-cols-2 lg:grid-cols-5">
       {categories.map((c) => (
-        <a href={`/rent?category=${c.slug}`} class="card p-6 hover:border-ink transition-colors group">
+        <a href={`/rent/${c.slug}`} class="card p-6 hover:border-ink transition-colors group">
           <h3 class="text-xl font-bold">{c.name}</h3>
           <p class="mt-2 text-sm text-dim">{c.blurb}</p>
-          <span class="mt-6 inline-block text-sm font-bold group-hover:text-brand-ink">Explore →</span>
+          <span class="mt-6 inline-block text-sm font-bold group-hover:text-brand-ink">{c.count} items →</span>
         </a>
       ))}
     </div>
   </section>
+
+  {featured.length > 0 && (
+    <section class="wrap mt-20">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div><p class="eyebrow">Popular</p><h2 class="mt-3 text-4xl font-bold">Most rented this month</h2></div>
+        <a href="/rent" class="btn-outline">See all gear</a>
+      </div>
+      <ul class="mt-8 grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        {featured.map((p) => (
+          <li><ProductCard item={{ href: `/product/${p.slug}`, name: p.name, eyebrow: catName[p.category ?? ''], summary: p.summary, day: p.day, hour: p.hour, img: p.img }} /></li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   <section class="wrap mt-20">
     <p class="eyebrow">How it works</p>
