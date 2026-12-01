@@ -5,3 +5,4 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 Disallow: /book
+Disallow: /slip

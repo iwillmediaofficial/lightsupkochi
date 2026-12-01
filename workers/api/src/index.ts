@@ -117,6 +117,26 @@ app.post('/kyc/upload', requireRole('customer'), async (c) => {
   return c.json({ key });
 });
 
+// Staff photograph a walk-in customer's ID at the counter. Key goes to staff_submit_id().
+app.post('/kyc/upload-for', requireRole('staff'), async (c) => {
+  const side = c.req.query('side');
+  const customer = c.req.query('customer') ?? '';
+  if (side !== 'front' && side !== 'back') return c.json({ error: 'side must be front or back' }, 400);
+  if (!/^[0-9a-f-]{36}$/.test(customer)) return c.json({ error: 'Bad customer id' }, 400);
+  const body = await readBody(c, MAX_ID_BYTES);
+  if (body instanceof Response) return body;
+  const ext = sniffImage(body);
+  if (!ext) return c.json({ error: 'Upload a JPG, PNG or WebP photo' }, 415);
+
+  const me = c.get('me');
+  const key = `kyc/${customer}/${crypto.randomUUID()}-${side}.${ext}`;
+  await c.env.KYC.put(key, body, {
+    httpMetadata: { contentType: MIME[ext] },
+    customMetadata: { uploadedBy: me.id, side, capturedByStaff: 'true' },
+  });
+  return c.json({ key });
+});
+
 // Staff view an ID document. The database logs every view in the audit log.
 app.get('/kyc/file', requireRole('staff'), async (c) => {
   const key = c.req.query('key') ?? '';

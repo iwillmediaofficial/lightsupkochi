@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import SlipPrint from '../components/slip/SlipPrint';
+---
+<Base title="Rental slip" noindex bare>
+  <SlipPrint client:only="react">
+    <p slot="fallback" class="p-10 text-center text-dim">Loading slip…</p>
+  </SlipPrint>
+</Base>

@@ -13,3 +13,6 @@
 
 /brand/*
   Cache-Control: public, max-age=604800
+
+/slip/*
+  Cache-Control: no-store

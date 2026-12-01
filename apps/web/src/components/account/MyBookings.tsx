@@ -7,6 +7,7 @@ type Item = { id: string; qty: number; line_total: number; due_at: string; statu
 type Booking = {
   id: string; ref: string; status: string; pickup_at: string; return_at: string; total: number; deposit_total: number;
   discount_total: number; subtotal: number; customer_note: string | null; decision_reason: string | null; created_at: string; booking_items: Item[];
+  rental_slips: { id: string; kind: string; version: number }[];
 };
 
 export const STATUS: Record<string, { label: string; cls: string; hint: string }> = {
@@ -27,7 +28,7 @@ export default function MyBookings() {
   async function load() {
     const { data, error } = await supabase()
       .from('bookings')
-      .select('id, ref, status, pickup_at, return_at, total, deposit_total, discount_total, subtotal, customer_note, decision_reason, created_at, booking_items(id, qty, line_total, due_at, status, parent_item_id, product:products(name, slug), kit:kits(name, slug))')
+      .select('id, ref, status, pickup_at, return_at, total, deposit_total, discount_total, subtotal, customer_note, decision_reason, created_at, booking_items(id, qty, line_total, due_at, status, parent_item_id, product:products(name, slug), kit:kits(name, slug)), rental_slips(id, kind, version)')
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) setErr(friendlyError(error));
@@ -92,6 +93,11 @@ export default function MyBookings() {
               {b.deposit_total > 0 && <div className="flex justify-between"><dt className="text-dim">Refundable deposit</dt><dd>{inr(b.deposit_total)}</dd></div>}
             </dl>
             {b.customer_note && <p className="text-dim">Your note: {b.customer_note}</p>}
+            {b.rental_slips.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {b.rental_slips.map((sl) => <a key={sl.id} href={`/slip?id=${sl.id}`} target="_blank" rel="noopener" className="btn-outline btn-sm capitalize">{sl.kind} slip{sl.version > 1 ? ` v${sl.version}` : ''} ↗</a>)}
+              </div>
+            )}
             {b.status === 'pending' && <button type="button" className="btn-ghost btn-sm text-bad" onClick={() => cancel(b)}>Cancel booking</button>}
             {['approved', 'active'].includes(b.status) && <p className="text-xs text-dim">Need more time? Online extensions are coming soon. For now, call or WhatsApp the shop.</p>}
           </div>

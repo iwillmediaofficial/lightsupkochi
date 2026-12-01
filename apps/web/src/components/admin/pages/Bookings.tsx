@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { supabase } from '../../../lib/supabase';
+import { supabase, type Me } from '../../../lib/supabase';
+import BookingDetail from './BookingDetail';
 import { fmtWhen, fmtDuration } from '../../../lib/cart';
 import { STATUS } from '../../account/MyBookings';
-import { PageHeader, Loading, ErrorBox, Empty, Modal, inr } from '../ui';
+import { PageHeader, Loading, ErrorBox, Empty, inr } from '../ui';
 
 type Row = {
   id: string; ref: string; status: string; source: string; pickup_at: string; return_at: string; total: number; deposit_total: number;
@@ -18,12 +19,16 @@ const FILTERS = [
 ];
 const ID_BADGE: Record<string, string> = { verified: 'badge-ok', pending: 'badge-warn', rejected: 'badge-bad', none: 'badge-dim' };
 
-export default function Bookings() {
+export default function Bookings({ me, sub }: { me: Me; sub: string }) {
+  if (sub) return <BookingDetail id={sub} me={me} />;
+  return <BookingList />;
+}
+
+function BookingList() {
   const [status, setStatus] = useState('pending');
   const [q, setQ] = useState('');
   const [deb, setDeb] = useState('');
   const [page, setPage] = useState(0);
-  const [open, setOpen] = useState<Row | null>(null);
   useEffect(() => { const t = setTimeout(() => { setDeb(q.trim()); setPage(0); }, 250); return () => clearTimeout(t); }, [q]);
 
   const list = useQuery({
@@ -46,7 +51,8 @@ export default function Bookings() {
 
   return (
     <>
-      <PageHeader title="Bookings" sub="Online bookings arrive here as “Waiting for approval”. Approve, pickup and return tools arrive in the next update." />
+      <PageHeader title="Bookings" sub="Click a booking to approve, hand over, receive the return and print slips."
+        actions={<a href="#/walk-in" className="btn-primary">+ Walk-in booking</a>} />
       <div className="flex flex-wrap gap-2 mb-4">
         {FILTERS.map((f) => (
           <button key={f.v} className={`rounded-full px-4 h-9 text-sm font-bold border ${status === f.v ? 'bg-ink text-bg border-ink' : 'border-line bg-surface'}`} onClick={() => { setStatus(f.v); setPage(0); }}>{f.label}</button>
@@ -65,7 +71,7 @@ export default function Bookings() {
                 const s = STATUS[b.status];
                 const top = b.booking_items.filter((i) => !i.parent_item_id);
                 return (
-                  <tr key={b.id} className="hover:bg-soft/50 cursor-pointer" onClick={() => setOpen(b)}>
+                  <tr key={b.id} className="hover:bg-soft/50 cursor-pointer" onClick={() => { location.hash = `#/bookings/${b.id}`; }}>
                     <td className="px-4 py-3"><p className="font-mono font-bold">{b.ref}</p><span className={s?.cls}>{s?.label ?? b.status}</span></td>
                     <td className="px-4 py-3">
                       <p className="font-semibold">{b.customer?.full_name ?? '—'}</p>
@@ -87,47 +93,6 @@ export default function Bookings() {
         </div>
       )}
 
-      {open && (
-        <Modal title={`Booking ${open.ref}`} onClose={() => setOpen(null)} wide>
-          <div className="space-y-5 text-sm">
-            <div className="flex flex-wrap gap-2 items-center">
-              <span className={STATUS[open.status]?.cls}>{STATUS[open.status]?.label}</span>
-              <span className="badge-dim">{open.source === 'walk_in' ? 'Walk-in' : 'Online'}</span>
-              <span className="text-dim">Booked {new Date(open.created_at).toLocaleString('en-IN')}</span>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="card p-4">
-                <p className="label">Customer</p>
-                <p className="font-bold">{open.customer?.full_name}</p>
-                <p>{open.customer?.phone} · {open.customer?.email}</p>
-                <p className="mt-1">ID: <span className={ID_BADGE[open.customer?.id_status ?? 'none']}>{open.customer?.id_status}</span>{open.customer?.is_blacklisted && <span className="badge-bad ml-2">Blacklisted</span>}</p>
-                {open.customer?.phone && <a className="btn-outline btn-sm mt-3" target="_blank" rel="noopener" href={`https://wa.me/91${open.customer.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${open.customer.full_name ?? ''}, this is Lights Up Kochi about your booking ${open.ref}.`)}`}>WhatsApp customer</a>}
-              </div>
-              <div className="card p-4">
-                <p className="label">Time</p>
-                <p><b>{fmtWhen(open.pickup_at)}</b> → <b>{fmtWhen(open.return_at)}</b></p>
-                <p className="text-dim">{fmtDuration(Math.ceil((new Date(open.return_at).getTime() - new Date(open.pickup_at).getTime()) / 3600_000))}</p>
-              </div>
-            </div>
-            <ul className="card divide-y divide-line">
-              {open.booking_items.filter((i) => !i.parent_item_id).map((i) => (
-                <li key={i.id} className="p-3">
-                  <div className="flex justify-between"><span className="font-semibold">{i.kit ? `Kit: ${i.kit.name}` : i.product?.name} {i.qty > 1 && `×${i.qty}`}</span><span>{inr(i.line_total)}</span></div>
-                  {i.kit && <p className="text-xs text-dim">{open.booking_items.filter((c) => c.parent_item_id === i.id).map((c) => `${c.product?.name}${c.qty > 1 ? ` ×${c.qty}` : ''}`).join(', ')}</p>}
-                </li>
-              ))}
-            </ul>
-            <dl className="space-y-1 max-w-xs ml-auto">
-              <div className="flex justify-between"><dt className="text-dim">Rental</dt><dd>{inr(open.subtotal)}</dd></div>
-              {open.discount_total > 0 && <div className="flex justify-between text-ok"><dt>Discounts</dt><dd>− {inr(open.discount_total)}</dd></div>}
-              <div className="flex justify-between font-bold text-base"><dt>Total</dt><dd>{inr(open.total)}</dd></div>
-              {open.deposit_total > 0 && <div className="flex justify-between"><dt className="text-dim">Deposit</dt><dd>{inr(open.deposit_total)}</dd></div>}
-            </dl>
-            {open.customer_note && <p className="rounded-lg bg-soft px-3 py-2">Customer note: {open.customer_note}</p>}
-            <p className="text-xs text-dim">Approve, reject, pickup, return and rental slips are added in the next update (Phase 4).</p>
-          </div>
-        </Modal>
-      )}
     </>
   );
 }
