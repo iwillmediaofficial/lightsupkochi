@@ -9,8 +9,8 @@
 	"vars": {
 		"SUPABASE_URL": "https://njfskgryyqpopwfydejo.supabase.co",
 		"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_nmZph4AYCK0SNiBX4QgdQg_oshHm85a",
-		"ALLOWED_ORIGINS": "http://localhost:4321,https://lightsupkochi.workers.dev",
-		"MEDIA_PUBLIC_URL": ""
+		"ALLOWED_ORIGINS": "http://localhost:4321,https://lightsupkochi.iwillmediaofficial.workers.dev",
+		"MEDIA_PUBLIC_URL": "https://pub-a844af9e6f854a87bba5a2a8d79425a2.r2.dev"
 	},
 
 	"r2_buckets": [
