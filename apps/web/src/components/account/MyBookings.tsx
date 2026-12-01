@@ -95,7 +95,7 @@ export default function MyBookings() {
             {b.customer_note && <p className="text-dim">Your note: {b.customer_note}</p>}
             {b.rental_slips.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {b.rental_slips.map((sl) => <a key={sl.id} href={`/slip?id=${sl.id}`} target="_blank" rel="noopener" className="btn-outline btn-sm capitalize">{sl.kind} slip{sl.version > 1 ? ` v${sl.version}` : ''} ↗</a>)}
+                {b.rental_slips.map((sl) => <a key={sl.id} href={`/slip?id=${sl.id}`} className="btn-outline btn-sm capitalize">{sl.kind} slip{sl.version > 1 ? ` v${sl.version}` : ''}</a>)}
               </div>
             )}
             {b.status === 'pending' && <button type="button" className="btn-ghost btn-sm text-bad" onClick={() => cancel(b)}>Cancel booking</button>}

@@ -23,7 +23,7 @@ type Snap = {
 type Slip = { id: string; kind: 'pickup' | 'extension' | 'return'; version: number; created_at: string; snapshot: Snap };
 
 const ID_LABEL: Record<string, string> = { aadhaar: 'Aadhaar', voter_id: 'Voter ID', driving_licence: 'Driving Licence' };
-const inr = (n: number) => '₹' + Math.round(Number(n)).toLocaleString('en-IN');
+const inr = (n: number) => (Number(n) < 0 ? '− ' : '') + '₹' + Math.abs(Math.round(Number(n))).toLocaleString('en-IN');
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function SlipPrint() {
@@ -54,8 +54,13 @@ export default function SlipPrint() {
   if (!slip) return <p className="p-10 text-center text-dim">Loading slip…</p>;
 
   const s = slip.snapshot;
+  const isStaff = (() => { try { const r = localStorage.getItem('luk-role'); return !!r && r !== 'customer'; } catch { return false; } })();
+  const backHref = isStaff ? `/admin#/bookings/${s.booking.id}` : '/account#bookings';
   const title = slip.kind === 'pickup' ? 'Rental slip' : slip.kind === 'return' ? 'Return slip' : 'Extension slip';
   const extra = s.charges.filter((c) => ['late', 'damage', 'penalty', 'adjustment'].includes(c.type));
+  // booking.discount_total already includes manual adjustments; show those only once, on their own line
+  const manualOff = s.charges.filter((c) => c.type === 'adjustment' && Number(c.amount) < 0).reduce((a, c) => a - Number(c.amount), 0);
+  const ruleDiscount = Math.max(0, Number(s.booking.discount_total) - manualOff);
   const chargesTotal = s.charges.filter((c) => !c.waived).reduce((a, c) => a + Number(c.amount), 0);
   const paid = s.payments.reduce((a, p) => a + Number(p.amount), 0);
   const deducted = s.deposits.reduce((a, d) => a + Number(d.deduction_amount || 0), 0);
@@ -69,6 +74,7 @@ export default function SlipPrint() {
   return (
     <div className="slip-page min-h-dvh bg-soft print:bg-white py-8 print:py-0">
       <div className="no-print mx-auto max-w-[210mm] px-4 mb-4 flex flex-wrap gap-2 justify-end">
+        <a className="btn-outline mr-auto" href={backHref}>← Back</a>
         <button className="btn-primary" onClick={() => window.print()}>Print / Save as PDF</button>
         {phone && <a className="btn-dark" target="_blank" rel="noopener" href={`https://wa.me/91${phone}?text=${waText}`}>Send summary on WhatsApp</a>}
       </div>
@@ -146,7 +152,7 @@ export default function SlipPrint() {
           </div>
           <dl className="space-y-1">
             <div className="flex justify-between"><dt>Rental</dt><dd>{inr(s.booking.subtotal)}</dd></div>
-            {Number(s.booking.discount_total) > 0 && <div className="flex justify-between"><dt>Discounts</dt><dd>− {inr(s.booking.discount_total)}</dd></div>}
+            {ruleDiscount > 0 && <div className="flex justify-between"><dt>Discounts</dt><dd>− {inr(ruleDiscount)}</dd></div>}
             {extra.map((c, k) => (
               <div key={k} className={`flex justify-between ${c.waived ? 'line-through opacity-60' : ''}`}><dt className="pr-2">{c.description}</dt><dd>{inr(c.amount)}</dd></div>
             ))}

@@ -53,8 +53,11 @@ export function money(b: Booking) {
   return { charges, paid, deducted, balance: Math.round((charges - paid - deducted) * 100) / 100, heldDeposit };
 }
 
+// Open in the same tab: new tabs/pop-ups are often blocked (in-app browsers, after async saves).
+// The slip page has a Back button that returns here.
+const slipUrl = (id: string) => `/slip?id=${id}`;
 function openSlip(id: string) {
-  window.open(`/slip?id=${id}`, '_blank', 'noopener');
+  location.href = slipUrl(id);
 }
 
 export default function BookingDetail({ id, me }: { id: string; me: Me }) {
@@ -246,7 +249,7 @@ export default function BookingDetail({ id, me }: { id: string; me: Me }) {
                 {[...b.rental_slips].sort((a, c) => a.created_at.localeCompare(c.created_at)).map((sl) => (
                   <li key={sl.id} className="flex justify-between items-center text-sm">
                     <span className="capitalize">{sl.kind} slip v{sl.version}<span className="block text-xs text-dim">{fmtDateTime(sl.created_at)}</span></span>
-                    <button className="btn-outline btn-sm" onClick={() => openSlip(sl.id)}>Open / print</button>
+                    <a className="btn-outline btn-sm" href={slipUrl(sl.id)}>Open / print</a>
                   </li>
                 ))}
               </ul>

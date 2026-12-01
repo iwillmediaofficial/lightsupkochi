@@ -101,4 +101,5 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
   );
 }
 
-export const inr = (n: number | null | undefined) => (n == null ? '—' : '₹' + Math.round(Number(n)).toLocaleString('en-IN'));
+export const inr = (n: number | null | undefined) =>
+  n == null ? '—' : (Number(n) < 0 ? '− ' : '') + '₹' + Math.abs(Math.round(Number(n))).toLocaleString('en-IN');
