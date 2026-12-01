@@ -55,6 +55,7 @@ export default function CsvTools() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
+  const [present, setPresent] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -98,6 +99,7 @@ export default function CsvTools() {
     const head = grid[0].map((h) => h.trim().toLowerCase());
     const missing = ['name', 'day_rate'].filter((c) => !head.includes(c));
     if (missing.length) { setErrors([`Missing column(s): ${missing.join(', ')}`]); setRows([]); return; }
+    setPresent(['slug', ...COLUMNS.filter((c) => c !== 'slug' && head.includes(c))]);
     const errs: string[] = [];
     const seen = new Set<string>();
     const out: Row[] = grid.slice(1).map((cells, i) => {
@@ -118,12 +120,15 @@ export default function CsvTools() {
 
   async function runImport() {
     const bool = (v: string, d: boolean) => (v === '' ? d : /^(true|yes|1|y)$/i.test(v));
-    const payload = rows.map((r) => ({
-      ...r,
-      is_published: bool(r.is_published, true),
-      is_featured: bool(r.is_featured, false),
-      tags: r.tags.split(',').map((t) => t.trim()).filter(Boolean),
-    }));
+    // Only send columns that exist in the file, so missing columns never overwrite saved data.
+    const payload = rows.map((r) => {
+      const o: Record<string, unknown> = {};
+      for (const c of present) o[c] = r[c as keyof Row];
+      if ('is_published' in o) o.is_published = bool(r.is_published, true);
+      if ('is_featured' in o) o.is_featured = bool(r.is_featured, false);
+      if ('tags' in o) o.tags = r.tags.split(',').map((t) => t.trim()).filter(Boolean);
+      return o;
+    });
     const totals = { created: 0, updated: 0, units_added: 0 };
     try {
       for (let i = 0; i < payload.length; i += 100) {
@@ -151,7 +156,7 @@ export default function CsvTools() {
       {open && (
         <Modal title="Import products from CSV" onClose={() => !busy && setOpen(false)} wide>
           <div className="space-y-4 text-sm">
-            <p className="text-dim">Rows are matched by <b>slug</b>: existing products are updated, new ones created. Categories are created if new. <b>units</b> = how many units you own (missing ones are added with new asset tags). Max 500 rows per file.</p>
+            <p className="text-dim">Rows are matched by <b>slug</b>: existing products are updated (only the columns in your file are changed), new ones created. Categories are created if new. <b>units</b> = how many units you own (missing ones are added with new asset tags). Max 500 rows per file.</p>
             <div className="flex flex-wrap gap-2">
               <button className="btn-ghost btn-sm" onClick={template}>Download template</button>
               <label className="btn-dark btn-sm cursor-pointer">Choose CSV file<input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
@@ -168,7 +173,7 @@ export default function CsvTools() {
                   <table className="w-full text-xs">
                     <thead className="bg-soft sticky top-0"><tr>{['slug', 'name', 'category', 'day_rate', 'deposit', 'units'].map((c) => <th key={c} className="px-3 py-2 text-left">{c}</th>)}</tr></thead>
                     <tbody className="divide-y divide-line">
-                      {rows.slice(0, 200).map((r) => <tr key={r.slug}>{(['slug', 'name', 'category', 'day_rate', 'deposit', 'units'] as const).map((c) => <td key={c} className="px-3 py-1.5">{r[c]}</td>)}</tr>)}
+                      {rows.slice(0, 200).map((r, i) => <tr key={i}>{(['slug', 'name', 'category', 'day_rate', 'deposit', 'units'] as const).map((c) => <td key={c} className="px-3 py-1.5">{r[c]}</td>)}</tr>)}
                     </tbody>
                   </table>
                 </div>

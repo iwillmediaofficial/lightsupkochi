@@ -205,8 +205,6 @@ export default function ProductEditor({ me, id }: { me: Me; id: string | null })
             )}
           </section>
 
-          {id ? <Images productId={id} name={f.name} canEdit={canEdit} /> : <p className="text-sm text-dim">Save the product first to add photos and units.</p>}
-          {id && <Units productId={id} canEdit={canEdit} />}
         </div>
 
         <aside className="space-y-6 xl:sticky xl:top-6">
@@ -258,6 +256,12 @@ export default function ProductEditor({ me, id }: { me: Me; id: string | null })
           )}
         </aside>
       </form>
+
+      {/* Photos and units save on their own, so they live OUTSIDE the product form */}
+      <div className="mt-6 space-y-6 xl:max-w-[calc(100%-384px)]">
+        {id ? <Images productId={id} name={f.name} canEdit={canEdit} /> : <p className="text-sm text-dim">Save the product first to add photos and units.</p>}
+        {id && <Units productId={id} canEdit={canEdit} />}
+      </div>
     </>
   );
 }
@@ -456,8 +460,8 @@ export function AdjustUnit({ unit, onClose, onDone }: { unit: Pick<Unit, 'id' | 
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Status</label>
-            <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <label className="label" htmlFor="adj-status">Status</label>
+            <select id="adj-status" className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="available">Available</option>
               <option value="maintenance">In maintenance</option>
               <option value="retired">Retired / sold</option>
@@ -465,17 +469,17 @@ export function AdjustUnit({ unit, onClose, onDone }: { unit: Pick<Unit, 'id' | 
             </select>
           </div>
           <div>
-            <label className="label">Condition</label>
-            <select className="input" value={condition} onChange={(e) => setCondition(e.target.value)}>
+            <label className="label" htmlFor="adj-cond">Condition</label>
+            <select id="adj-cond" className="input" value={condition} onChange={(e) => setCondition(e.target.value)}>
               {['new', 'excellent', 'good', 'fair', 'damaged'].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
         </div>
         <div>
-          <label className="label">Reason (saved in history)</label>
-          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor cleaning at service centre" />
+          <label className="label" htmlFor="adj-reason">Reason (saved in history)</label>
+          <input id="adj-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor cleaning at service centre" />
         </div>
-        <button className="btn-primary w-full" disabled={!reason.trim() || m.isPending} onClick={() => m.mutate()}>Save change</button>
+        <button type="button" className="btn-primary w-full" disabled={!reason.trim() || m.isPending} onClick={() => m.mutate()}>Save change</button>
       </div>
     </Modal>
   );

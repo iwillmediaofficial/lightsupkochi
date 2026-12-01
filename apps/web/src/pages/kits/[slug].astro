@@ -10,7 +10,7 @@ cachePublic(Astro.response.headers);
 const cover = imageUrl(k.img, 1600) ?? imageUrl(k.items[0]?.img ?? null, 1600);
 const saving = Math.max(0, k.value - k.day);
 ---
-<Base title={`${k.name} kit on rent`} description={`Rent the ${k.name} kit in Kochi for ${inr(k.day)}/day. ${k.summary ?? ''}`}>
+<Base title={/kit/i.test(k.name) ? `${k.name} on rent` : `${k.name} kit on rent`} description={`Rent the ${k.name} kit in Kochi for ${inr(k.day)}/day. ${k.summary ?? ''}`}>
   <nav class="wrap pt-6 text-sm text-dim" aria-label="Breadcrumb">
     <a href="/kits" class="hover:text-ink">Kits</a> / <span class="text-ink">{k.name}</span>
   </nav>

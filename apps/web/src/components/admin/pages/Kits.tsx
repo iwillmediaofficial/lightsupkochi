@@ -161,11 +161,11 @@ function KitEditor({ me, id }: { me: Me; id: string | null }) {
       <div className="grid gap-6 xl:grid-cols-[1fr_360px] items-start">
         <div className="space-y-6">
           <section className="card p-6 grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label className="label">Name</label>
-              <input className="input" value={f.name} disabled={dis} onChange={(e) => { set('name', e.target.value); if (!id) set('slug', slugify(e.target.value)); }} /></div>
-            <div><label className="label">URL slug</label><input className="input font-mono text-sm" value={f.slug} disabled={dis} onChange={(e) => set('slug', slugify(e.target.value))} /></div>
-            <div><label className="label">Short description</label><input className="input" value={f.short_description} disabled={dis} onChange={(e) => set('short_description', e.target.value)} /></div>
-            <div className="sm:col-span-2"><label className="label">Description</label><textarea className="input min-h-24" value={f.description} disabled={dis} onChange={(e) => set('description', e.target.value)} /></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="k-name">Name</label>
+              <input id="k-name" className="input" value={f.name} disabled={dis} onChange={(e) => { set('name', e.target.value); if (!id) set('slug', slugify(e.target.value)); }} /></div>
+            <div><label className="label" htmlFor="k-slug">URL slug</label><input id="k-slug" className="input font-mono text-sm" value={f.slug} disabled={dis} onChange={(e) => set('slug', slugify(e.target.value))} /></div>
+            <div><label className="label" htmlFor="k-short">Short description</label><input id="k-short" className="input" value={f.short_description} disabled={dis} onChange={(e) => set('short_description', e.target.value)} /></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="k-desc">Description</label><textarea id="k-desc" className="input min-h-24" value={f.description} disabled={dis} onChange={(e) => set('description', e.target.value)} /></div>
           </section>
 
           <section className="card p-6">
@@ -215,10 +215,10 @@ function KitEditor({ me, id }: { me: Me; id: string | null }) {
           <section className="card p-6 space-y-3">
             <h2 className="font-bold">Kit pricing</h2>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Day rate ₹</label><input className="input" type="number" min={0} value={f.day_rate} disabled={dis} onChange={(e) => set('day_rate', e.target.value)} /></div>
-              <div><label className="label">Hourly ₹</label><input className="input" type="number" min={0} value={f.hourly_rate} disabled={dis} placeholder="auto" onChange={(e) => set('hourly_rate', e.target.value)} /></div>
-              <div><label className="label">Deposit ₹</label><input className="input" type="number" min={0} value={f.deposit} disabled={dis} onChange={(e) => set('deposit', e.target.value)} /></div>
-              <div><label className="label">Min hours</label><input className="input" type="number" min={1} value={f.min_hours} disabled={dis} placeholder="default" onChange={(e) => set('min_hours', e.target.value)} /></div>
+              <div><label className="label" htmlFor="k-day">Day rate ₹</label><input id="k-day" className="input" type="number" min={0} value={f.day_rate} disabled={dis} onChange={(e) => set('day_rate', e.target.value)} /></div>
+              <div><label className="label" htmlFor="k-hour">Hourly ₹</label><input id="k-hour" className="input" type="number" min={0} value={f.hourly_rate} disabled={dis} placeholder="auto" onChange={(e) => set('hourly_rate', e.target.value)} /></div>
+              <div><label className="label" htmlFor="k-dep">Deposit ₹</label><input id="k-dep" className="input" type="number" min={0} value={f.deposit} disabled={dis} onChange={(e) => set('deposit', e.target.value)} /></div>
+              <div><label className="label" htmlFor="k-min">Min hours</label><input id="k-min" className="input" type="number" min={1} value={f.min_hours} disabled={dis} placeholder="default" onChange={(e) => set('min_hours', e.target.value)} /></div>
             </div>
             {value > 0 && Number(f.day_rate) > 0 && (
               <p className="text-sm">{Number(f.day_rate) < value ? <span className="text-ok font-semibold">Customers save {inr(value - Number(f.day_rate))}/day</span> : <span className="text-warn">Kit costs more than renting separately</span>}</p>
