@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SHOP } from '../lib/shop';
+import SocialLinks from '../components/SocialLinks.astro';
 
 const tel = `tel:${SHOP.phone.replace(/\s/g, '')}`;
 const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent('Hi Lights Up Kochi, I have a question about renting gear.')}`;
@@ -36,6 +37,7 @@ const jsonLd = {
   address: { '@type': 'PostalAddress', streetAddress: 'RAPR 11, Panakkattampilly Road, Anjumuri, Vyttila P.O', addressLocality: 'Kochi', addressRegion: 'Kerala', postalCode: '682019', addressCountry: 'IN' },
   geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng },
   hasMap: SHOP.mapUrl,
+  sameAs: [SHOP.social.facebook, SHOP.social.instagram],
   openingHoursSpecification: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' },
 };
 ---
@@ -97,6 +99,13 @@ const jsonLd = {
         <div>
           <dt class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand">Phone and WhatsApp</dt>
           <dd class="mt-1.5"><a class="text-white hover:text-brand font-bold" href={tel}>{SHOP.phone}</a></dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand">Follow us</dt>
+          <dd class="mt-2.5 flex items-center gap-3">
+            <SocialLinks />
+            <a class="text-sm text-white hover:text-brand" href={SHOP.social.instagram} target="_blank" rel="noopener">{SHOP.social.instagramHandle}</a>
+          </dd>
         </div>
       </dl>
       <div class="mt-auto pt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
