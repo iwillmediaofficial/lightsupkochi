@@ -8,10 +8,12 @@ let photos: { src: string; alt: string }[] = [];
 let sample = { name: 'Sony A7 III', day: 1500, hour: 150 };
 try {
   const snap = await getSnapshot();
-  const withImg = snap.products.filter((p) => imageUrl(p.img, 800));
+  const HIDE = new Set(['gopro-11']); // owner's test product, not for showcase
+  const shown = snap.products.filter((p) => !HIDE.has(p.slug));
+  const withImg = shown.filter((p) => imageUrl(p.img, 800));
   const pick = [...withImg.filter((p) => p.featured), ...withImg.filter((p) => !p.featured)];
   photos = pick.slice(0, 3).map((p) => ({ src: imageUrl(p.img, 800)!, alt: p.name }));
-  const s = snap.products.find((p) => p.day >= 1000 && p.day <= 2000 && p.hour > 0) ?? snap.products.find((p) => p.hour > 0);
+  const s = shown.find((p) => p.day >= 1000 && p.day <= 2000 && p.hour > 0) ?? shown.find((p) => p.hour > 0);
   if (s) sample = { name: s.name, day: s.day, hour: s.hour };
 } catch { /* page still works without photos */ }
 cachePublic(Astro.response.headers);
