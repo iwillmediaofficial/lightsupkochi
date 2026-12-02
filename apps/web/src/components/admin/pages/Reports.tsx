@@ -65,10 +65,10 @@ export default function Reports() {
         {PRESETS.map((p) => (
           <button key={p.key} className={`rounded-full px-4 h-9 text-sm font-bold border ${preset === p.key ? 'bg-ink text-bg border-ink' : 'border-line bg-surface'}`} onClick={() => setPreset(p.key)}>{p.label}</button>
         ))}
-        <span className="flex items-center gap-2 ml-2">
-          <input type="date" className="input h-9 w-auto" value={custom[0]} onChange={(e) => { setCustom([e.target.value, custom[1]]); setPreset('custom'); }} aria-label="From date" />
+        <span className="flex items-center gap-2 sm:ml-2 w-full sm:w-auto">
+          <input type="date" className="input h-9 min-w-0 flex-1 sm:flex-none sm:w-auto" value={custom[0]} onChange={(e) => { setCustom([e.target.value, custom[1]]); setPreset('custom'); }} aria-label="From date" />
           <span className="text-dim">to</span>
-          <input type="date" className="input h-9 w-auto" value={custom[1]} min={custom[0]} onChange={(e) => { setCustom([custom[0], e.target.value]); setPreset('custom'); }} aria-label="To date" />
+          <input type="date" className="input h-9 min-w-0 flex-1 sm:flex-none sm:w-auto" value={custom[1]} min={custom[0]} onChange={(e) => { setCustom([custom[0], e.target.value]); setPreset('custom'); }} aria-label="To date" />
         </span>
       </div>
 
