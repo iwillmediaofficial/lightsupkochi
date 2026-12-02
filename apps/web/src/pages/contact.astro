@@ -1,22 +1,139 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SHOP } from '../lib/shop';
+
+const tel = `tel:${SHOP.phone.replace(/\s/g, '')}`;
+const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent('Hi Lights Up Kochi, I have a question about renting gear.')}`;
+const { lat, lng } = SHOP.geo;
+const embed = `https://maps.google.com/maps?q=${encodeURIComponent('Lights Up Kochi, Vyttila')}&ll=${lat},${lng}&z=16&output=embed`;
+const directions = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
+const ways = [
+  { title: 'WhatsApp', text: 'Fastest for availability, quotes and packages. Send your shoot dates and gear list.', cta: 'Chat on WhatsApp', href: wa, ext: true, primary: true,
+    icon: 'M3 21l1.6-4.7A9 9 0 1 1 7.7 19.5zM8.5 9.5c.5 2.5 3 5 5.5 5.5l1.5-1.5 2 1-1 2.3c-4.3-.2-8-3.9-8.3-8.3l2.3-1 1 2z' },
+  { title: 'Call us', text: `${SHOP.phone}. Someone picks up day or night.`, cta: 'Call now', href: tel,
+    icon: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2' },
+  { title: 'Visit the shop', text: 'Walk in to see the gear, pick up or return. No appointment needed.', cta: 'Get directions', href: directions, ext: true,
+    icon: 'M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+];
+
+const faq = [
+  ['Do I have to book online?', 'Online booking is the quickest way to hold gear, but you can also book by phone, WhatsApp or at the counter.'],
+  ['When can I pick up and return?', 'Any time. We are open 24 hours, every day.'],
+  ['Do you deliver?', 'Not at the moment. All pickups and returns are at our Vyttila shop, where we check the gear with you.'],
+  ['What should I bring at pickup?', 'Your booking reference and the original of the ID you uploaded. Pay at the counter by cash, UPI or card.'],
+  ['Can you build a package for my shoot?', 'Yes. Send us your shoot type, dates and budget on WhatsApp and we will suggest a kit.'],
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  name: SHOP.name,
+  description: 'Camera, lens, lighting, cinema and audio equipment rental in Kochi.',
+  url: new URL('/', Astro.site).href,
+  telephone: SHOP.phone.replace(/\s/g, ''),
+  image: new URL('/brand/logo-email.png', Astro.site).href,
+  address: { '@type': 'PostalAddress', streetAddress: 'RAPR 11, Panakkattampilly Road, Anjumuri, Vyttila P.O', addressLocality: 'Kochi', addressRegion: 'Kerala', postalCode: '682019', addressCountry: 'IN' },
+  geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng },
+  hasMap: SHOP.mapUrl,
+  openingHoursSpecification: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' },
+};
 ---
-<Base title="Contact" description="Visit Lights Up Kochi in Vyttila, Kochi. Open 24 hours. Call or WhatsApp to book camera and lighting gear.">
-  <section class="wrap py-14 grid gap-8 lg:grid-cols-2 items-start">
-    <div>
-      <p class="eyebrow">Contact</p>
-      <h1 class="mt-3 text-5xl font-bold">Come say hi.</h1>
-      <p class="mt-4 text-dim text-lg">We are open 24 hours. Pick up and return any time.</p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a class="btn-primary h-12" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener">WhatsApp us</a>
-        <a class="btn-outline h-12" href={`tel:${SHOP.phone.replace(/\s/g, '')}`}>Call {SHOP.phone}</a>
+<Base title="Contact" description={`Contact Lights Up Kochi: ${SHOP.address}. Open 24 hours. Call or WhatsApp ${SHOP.phone} for camera, lens and lighting rental.`}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <!-- hero -->
+  <section class="wrap pt-14 pb-10">
+    <p class="eyebrow">Contact</p>
+    <h1 class="mt-3 text-5xl font-bold max-w-2xl leading-[1.05]">Talk to a human, <span class="text-brand-ink dark:text-brand">any hour.</span></h1>
+    <p class="mt-4 max-w-xl text-lg text-dim">Questions about gear, availability or a booking? Message, call or walk in. We are open 24 hours, every day.</p>
+    <div class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-soft dark:bg-brand/15 px-4 py-2 text-sm font-bold text-brand-ink dark:text-brand">
+      <span class="relative flex size-2.5"><span class="absolute inline-flex size-full rounded-full bg-brand opacity-75 animate-ping motion-reduce:hidden"></span><span class="relative inline-flex size-2.5 rounded-full bg-brand"></span></span>
+      Open now · 24 hours
+    </div>
+  </section>
+
+  <!-- ways to reach us -->
+  <section class="wrap" aria-label="Ways to reach us">
+    <ul class="grid gap-4 md:grid-cols-3">
+      {ways.map((w) => (
+        <li class="card p-6 flex flex-col">
+          <span class:list={['size-12 rounded-2xl grid place-items-center', w.primary ? 'bg-brand text-night' : 'bg-soft text-ink']}>
+            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={w.icon} /></svg>
+          </span>
+          <h2 class="mt-5 text-xl font-bold">{w.title}</h2>
+          <p class="mt-2 text-dim leading-relaxed flex-1">{w.text}</p>
+          <a class:list={['mt-5 h-12', w.primary ? 'btn-primary' : 'btn-outline']} href={w.href} {...(w.ext ? { target: '_blank', rel: 'noopener' } : {})}>{w.cta}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- map + details -->
+  <section class="wrap mt-14 grid gap-6 lg:grid-cols-[1.6fr_1fr] items-stretch" aria-labelledby="find-us">
+    <div class="card overflow-hidden min-h-[340px] lg:min-h-[460px] bg-soft">
+      <iframe
+        src={embed}
+        title="Map showing Lights Up Kochi in Vyttila, Kochi"
+        class="size-full min-h-[340px] lg:min-h-[460px] border-0 block"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        allowfullscreen
+      ></iframe>
+    </div>
+
+    <div class="rounded-[22px] bg-night text-[#cdd8cb] p-8 flex flex-col">
+      <h2 id="find-us" class="text-2xl font-bold text-white">Find the shop</h2>
+      <dl class="mt-6 space-y-5 text-[15px]">
+        <div>
+          <dt class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand">Address</dt>
+          <dd class="mt-1.5 leading-relaxed text-white">{SHOP.address}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand">Hours</dt>
+          <dd class="mt-1.5 text-white">Open 24 hours, 7 days a week</dd>
+          <dd class="text-sm">Pickups and returns at any time</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand">Phone and WhatsApp</dt>
+          <dd class="mt-1.5"><a class="text-white hover:text-brand font-bold" href={tel}>{SHOP.phone}</a></dd>
+        </div>
+      </dl>
+      <div class="mt-auto pt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <a class="btn-primary h-12" href={directions} target="_blank" rel="noopener">Get directions</a>
+        <a class="btn h-12 border border-white/25 text-white hover:border-brand hover:text-brand" href={SHOP.mapUrl} target="_blank" rel="noopener">Open in Google Maps</a>
       </div>
     </div>
-    <div class="card p-8 space-y-4">
-      <div><p class="label">Address</p><p class="text-lg leading-relaxed">{SHOP.address}</p></div>
-      <div><p class="label">Hours</p><p class="text-lg">{SHOP.hours}</p></div>
-      <a class="btn-dark" href={SHOP.mapUrl} target="_blank" rel="noopener">Open in Google Maps</a>
+  </section>
+
+  <!-- before you visit -->
+  <section class="wrap mt-16 grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+    <div>
+      <p class="eyebrow">Before you visit</p>
+      <h2 class="mt-3 text-4xl font-bold leading-tight">Quick answers</h2>
+      <p class="mt-4 text-dim leading-relaxed">More about pricing, ID and extensions in <a class="link" href="/how-it-works">How it works</a> and our <a class="link" href="/terms">rental terms</a>.</p>
+    </div>
+    <div class="card divide-y divide-line">
+      {faq.map(([q, a]) => (
+        <details class="group px-6 py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-lg">
+            {q}
+            <span class="grid size-8 shrink-0 place-items-center rounded-full border border-line transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-3 text-dim leading-relaxed">{a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <!-- cta -->
+  <section class="wrap mt-16">
+    <div class="rounded-[28px] bg-brand text-night p-8 md:p-12 flex flex-col md:flex-row md:items-center gap-6 justify-between">
+      <div>
+        <h2 class="text-3xl md:text-4xl font-bold leading-tight">Know what you need?</h2>
+        <p class="mt-2 text-lg">Book online in a minute and pick up whenever suits you.</p>
+      </div>
+      <a class="btn h-12 px-6 bg-night text-white hover:bg-black shrink-0" href="/rent">Browse gear →</a>
     </div>
   </section>
 </Base>

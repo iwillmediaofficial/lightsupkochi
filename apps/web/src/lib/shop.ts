@@ -6,5 +6,6 @@ export const SHOP = {
   phone: '+91 80869 20412',
   whatsapp: '918086920412',
   hours: 'Open 24 hours',
-  mapUrl: 'https://maps.google.com/?q=Lights+Up+Kochi+Vyttila',
+  mapUrl: 'https://maps.app.goo.gl/Ed8ZDszf4e6Yqrhb9',
+  geo: { lat: 9.9815382, lng: 76.3142478 },
 } as const;
