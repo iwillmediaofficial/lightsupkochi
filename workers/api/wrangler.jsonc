@@ -5,11 +5,15 @@
 	"compatibility_date": "2026-11-23",
 	"observability": { "enabled": true },
 
+	// Custom domain (DNS record and certificate are created by Cloudflare on deploy)
+	"routes": [{ "pattern": "api.lightsupkochi.com", "custom_domain": true }],
+	"workers_dev": true, // keep the old address working for anything still pointing at it
+
 	// Public values only. Secrets (Resend key etc.) are added later with `wrangler secret put`.
 	"vars": {
 		"SUPABASE_URL": "https://njfskgryyqpopwfydejo.supabase.co",
 		"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_nmZph4AYCK0SNiBX4QgdQg_oshHm85a",
-		"ALLOWED_ORIGINS": "http://localhost:4321,https://lightsupkochi.iwillmediaofficial.workers.dev",
+		"ALLOWED_ORIGINS": "http://localhost:4321,https://www.lightsupkochi.com,https://lightsupkochi.com,https://lightsupkochi.iwillmediaofficial.workers.dev",
 		"MEDIA_PUBLIC_URL": "https://pub-a844af9e6f854a87bba5a2a8d79425a2.r2.dev"
 	},
 

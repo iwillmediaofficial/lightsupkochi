@@ -4,7 +4,7 @@ import { defineMiddleware } from 'astro:middleware';
  * Edge cache for public, server-rendered catalog pages.
  * Uses Cloudflare's Cache API, so repeat visits are served from the nearest data centre
  * without touching Supabase or using Worker CPU. Pages set their own Cache-Control TTL.
- * (On *.workers.dev the Cache API is a no-op; caching starts once the custom domain is connected.)
+ * (The Cache API only works on the custom domain, not on *.workers.dev.)
  */
 const CACHEABLE = [/^\/$/, /^\/rent(\/|$)/, /^\/product\//, /^\/kits(\/|$)/, /^\/catalog\.json$/];
 

@@ -9,5 +9,5 @@ export const CONFIG = {
   // Turnstile site key (public). Empty = bot check off. Set it BEFORE enabling CAPTCHA in Supabase Auth.
   turnstileSiteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '',
   mediaUrl: import.meta.env.PUBLIC_MEDIA_URL || 'https://pub-a844af9e6f854a87bba5a2a8d79425a2.r2.dev',
-  apiUrl: import.meta.env.PUBLIC_API_URL || (import.meta.env.DEV ? 'http://localhost:8787' : 'https://lightsupkochi-api.iwillmediaofficial.workers.dev'),
+  apiUrl: import.meta.env.PUBLIC_API_URL || (import.meta.env.DEV ? 'http://localhost:8787' : 'https://api.lightsupkochi.com'),
 } as const;

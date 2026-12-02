@@ -3,11 +3,19 @@
 	"name": "lightsupkochi",
 	"compatibility_date": "2026-11-23",
 	"compatibility_flags": ["global_fetch_strictly_public"],
-	"main": "@astrojs/cloudflare/entrypoints/server",
+	"main": "./src/worker.ts",
 	"assets": {
 		"directory": "./dist",
-		"binding": "ASSETS"
+		"binding": "ASSETS",
+		// pages (not hashed build files or images) go through src/worker.ts first, for the domain redirect
+		"run_worker_first": ["/*", "!/_astro/*", "!/brand/*", "!/favicon*", "!/*.webp", "!/*.png", "!/*.svg", "!/*.ico", "!/*.woff2"]
 	},
+	// Custom domains: certificates and DNS records are created by Cloudflare on deploy
+	"routes": [
+		{ "pattern": "www.lightsupkochi.com", "custom_domain": true },
+		{ "pattern": "lightsupkochi.com", "custom_domain": true }
+	],
+	"workers_dev": true,
 	"observability": {
 		"enabled": true
 	}
