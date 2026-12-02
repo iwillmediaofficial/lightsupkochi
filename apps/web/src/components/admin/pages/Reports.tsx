@@ -190,7 +190,7 @@ function Utilisation({ rows }: { rows: Report['utilisation'] }) {
           </li>
         ))}
       </ul>
-      <p className="px-5 py-3 text-xs text-dim border-t border-line">Idle gear is a candidate for a discount rule, a kit, or selling.</p>
+      <p className="px-5 py-3 text-xs text-dim border-t border-line">Idle gear is a candidate for an offer, a kit, or selling.</p>
     </section>
   );
 }

@@ -22,11 +22,11 @@ export default function Pricing() {
   const [tab, setTab] = useState<'rules' | 'coupons'>('rules');
   return (
     <>
-      <PageHeader title="Pricing rules & coupons" sub="Discounts are applied automatically when customers book. The best single rule applies, plus any “stackable” rules, then a coupon." />
+      <PageHeader title="Offers & coupons" sub="Offers apply automatically when customers book. The best single offer applies, plus any “stackable” ones, then a coupon code." />
       <div className="mb-5 inline-flex rounded-xl border border-line p-1 bg-surface" role="tablist">
         {(['rules', 'coupons'] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`px-4 h-9 rounded-lg text-sm font-bold ${tab === t ? 'bg-ink text-bg' : 'text-dim'}`} onClick={() => setTab(t)}>
-            {t === 'rules' ? 'Discount rules' : 'Coupon codes'}
+            {t === 'rules' ? 'Offers' : 'Coupon codes'}
           </button>
         ))}
       </div>
@@ -94,13 +94,13 @@ function Rules() {
     <>
       <div className="flex justify-between items-center mb-4">
         <p className="text-sm text-dim">Examples: “3+ days 10% off”, “Weekly 20% off”, “Onam offer: Lighting 15%”.</p>
-        <button className="btn-primary" onClick={() => setEdit({ scope: 'all', kind: 'percent', min_hours: 72, is_active: true, stackable: false, priority: 0 })}>+ New rule</button>
+        <button className="btn-primary" onClick={() => setEdit({ scope: 'all', kind: 'percent', min_hours: 72, is_active: true, stackable: false, priority: 0 })}>+ New offer</button>
       </div>
-      {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : !q.data!.length ? <Empty>No discount rules yet.</Empty> : (
+      {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : !q.data!.length ? <Empty>No offers yet.</Empty> : (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wider text-dim border-b border-line"><tr>
-              <th className="px-4 py-3">Rule</th><th className="px-4 py-3">Applies to</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">When</th><th className="px-4 py-3 text-center">Active</th><th className="px-4 py-3" />
+              <th className="px-4 py-3">Offer</th><th className="px-4 py-3">Applies to</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">When</th><th className="px-4 py-3 text-center">Active</th><th className="px-4 py-3" />
             </tr></thead>
             <tbody className="divide-y divide-line">
               {q.data!.map((r) => (
@@ -143,10 +143,10 @@ function RuleForm({ rule, targets, onClose }: { rule: Partial<Rule>; targets?: R
 
   const save = useMutation({
     mutationFn: async () => {
-      if (!r.name?.trim()) throw new Error('Give the rule a name');
+      if (!r.name?.trim()) throw new Error('Give the offer a name');
       if (!(Number(r.value) > 0)) throw new Error('Enter a discount value');
       if (r.kind === 'percent' && Number(r.value) > 100) throw new Error('Percent cannot be more than 100');
-      if (r.scope !== 'all' && !r.scope_id) throw new Error('Choose what the rule applies to');
+      if (r.scope !== 'all' && !r.scope_id) throw new Error('Choose what the offer applies to');
       const row = {
         name: r.name.trim(), scope: r.scope, scope_id: r.scope === 'all' ? null : r.scope_id, kind: r.kind, value: Number(r.value),
         min_hours: Number(r.min_hours ?? 0), valid_from: r.valid_from ?? null, valid_to: r.valid_to ?? null,
@@ -155,7 +155,7 @@ function RuleForm({ rule, targets, onClose }: { rule: Partial<Rule>; targets?: R
       const res = r.id ? await supabase().from('pricing_rules').update(row).eq('id', r.id) : await supabase().from('pricing_rules').insert(row);
       if (res.error) throw res.error;
     },
-    onSuccess: () => { toast('Rule saved'); qc.invalidateQueries({ queryKey: ['pricing-rules'] }); onClose(); },
+    onSuccess: () => { toast('Offer saved'); qc.invalidateQueries({ queryKey: ['pricing-rules'] }); onClose(); },
     onError: (e) => toast(friendlyError(e), false),
   });
 
@@ -164,11 +164,11 @@ function RuleForm({ rule, targets, onClose }: { rule: Partial<Rule>; targets?: R
       const { error } = await supabase().from('pricing_rules').delete().eq('id', r.id!);
       if (error) throw error;
     },
-    onSuccess: () => { toast('Rule deleted'); qc.invalidateQueries({ queryKey: ['pricing-rules'] }); onClose(); },
+    onSuccess: () => { toast('Offer deleted'); qc.invalidateQueries({ queryKey: ['pricing-rules'] }); onClose(); },
   });
 
   return (
-    <Modal title={r.id ? 'Edit rule' : 'New discount rule'} onClose={onClose} wide>
+    <Modal title={r.id ? 'Edit offer' : 'New offer'} onClose={onClose} wide>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><label className="label" htmlFor="r-name">Name (customers see this)</label>
           <input id="r-name" className="input" value={r.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="3+ days 10% off" /></div>
@@ -216,13 +216,13 @@ function RuleForm({ rule, targets, onClose }: { rule: Partial<Rule>; targets?: R
         <div><label className="label" htmlFor="r-to">Valid until (optional)</label>
           <input id="r-to" className="input" type="datetime-local" value={toLocal(r.valid_to ?? null)} onChange={(e) => set('valid_to', fromLocal(e.target.value))} /></div>
         <div className="sm:col-span-2 flex flex-wrap gap-6">
-          <Toggle checked={!!r.stackable} onChange={(v) => set('stackable', v)} label="Stackable (adds on top of the best rule)" />
+          <Toggle checked={!!r.stackable} onChange={(v) => set('stackable', v)} label="Stackable (adds on top of the best offer)" />
           <Toggle checked={r.is_active ?? true} onChange={(v) => set('is_active', v)} label="Active" />
         </div>
       </div>
       <div className="mt-6 flex justify-between">
-        {r.id ? <button className="btn-ghost text-bad" onClick={() => confirm('Delete this rule?') && remove.mutate()}>Delete</button> : <span />}
-        <button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>Save rule</button>
+        {r.id ? <button className="btn-ghost text-bad" onClick={() => confirm('Delete this offer?') && remove.mutate()}>Delete</button> : <span />}
+        <button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>Save offer</button>
       </div>
     </Modal>
   );
