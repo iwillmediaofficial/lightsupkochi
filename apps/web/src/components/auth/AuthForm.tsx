@@ -1,6 +1,32 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Turnstile, { turnstileEnabled, type TurnstileHandle } from './Turnstile';
 import { supabase, fetchMe, friendlyError, atLeast } from '../../lib/supabase';
+import { CONFIG } from '../../lib/config';
+
+/* Google's own sign-in button (Google Identity Services). Google then names lightsupkochi.com on its
+   screen, not the Supabase address that the redirect flow shows. The redirect button stays as a fallback. */
+declare global {
+  interface Window { google?: any }
+}
+let gsiLoad: Promise<void> | null = null;
+function loadGsi(): Promise<void> {
+  gsiLoad ??= new Promise<void>((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      gsiLoad = null;
+      reject(new Error('Google sign-in could not load'));
+    };
+    document.head.appendChild(s);
+  });
+  return gsiLoad;
+}
+async function sha256Hex(text: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 type Mode = 'login' | 'signup' | 'forgot';
 
@@ -51,6 +77,58 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
       }
     })();
   }, []);
+
+  // Google's button: it hands back a signed ID token, which Supabase checks (with the nonce) and signs in.
+  const gBtn = useRef<HTMLDivElement>(null);
+  const [gsi, setGsi] = useState(false);
+  useEffect(() => {
+    if (mode === 'forgot' || fromOAuth || !CONFIG.googleClientId) return;
+    let alive = true;
+    (async () => {
+      try {
+        await loadGsi();
+        const nonce = crypto.randomUUID() + crypto.randomUUID();
+        const hashed = await sha256Hex(nonce);
+        const el = gBtn.current;
+        const g = window.google?.accounts?.id;
+        if (!alive || !el || !g) return;
+        g.initialize({
+          client_id: CONFIG.googleClientId,
+          nonce: hashed,
+          context: mode === 'signup' ? 'signup' : 'signin',
+          ux_mode: 'popup',
+          callback: async ({ credential }: { credential: string }) => {
+            setError(null);
+            setOauthBusy(true);
+            try {
+              const { error } = await supabase().auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+              if (error) throw error;
+              await afterLogin();
+            } catch (err) {
+              setError(friendlyError(err));
+              setOauthBusy(false);
+            }
+          },
+        });
+        el.replaceChildren();
+        g.renderButton(el, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          shape: 'rectangular',
+          text: mode === 'signup' ? 'signup_with' : 'continue_with',
+          logo_alignment: 'center',
+          width: Math.min(400, el.parentElement?.clientWidth || 320),
+        });
+        setGsi(true);
+      } catch {
+        // keep the redirect button
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [mode]);
 
   async function google() {
     setError(null);
@@ -133,11 +211,13 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
 
       {mode !== 'forgot' && (
         <>
+          <div ref={gBtn} className={gsi && !oauthBusy ? 'mt-8 flex justify-center min-h-11' : 'hidden'} />
+          {gsi && oauthBusy && <p role="status" className="mt-8 h-11 flex items-center justify-center text-sm font-semibold text-dim">Signing in…</p>}
           <button
             type="button"
             onClick={google}
             disabled={oauthBusy || busy}
-            className="mt-8 w-full h-12 rounded-xl border border-line bg-white text-[#1f1f1f] font-semibold text-[15px] flex items-center justify-center gap-3 hover:bg-[#f2f3f3] disabled:opacity-60"
+            className={`${gsi ? 'hidden' : 'flex'} mt-8 w-full h-12 rounded-xl border border-line bg-white text-[#1f1f1f] font-semibold text-[15px] items-center justify-center gap-3 hover:bg-[#f2f3f3] disabled:opacity-60`}
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
