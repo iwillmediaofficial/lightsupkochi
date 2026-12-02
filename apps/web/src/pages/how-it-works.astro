@@ -1,21 +1,321 @@
 ---
+export const prerender = false;
 import Base from '../layouts/Base.astro';
+import { getSnapshot, cachePublic, imageUrl, inr } from '../lib/catalog';
+import { SHOP } from '../lib/shop';
+
+let photos: { src: string; alt: string }[] = [];
+let sample = { name: 'Sony A7 III', day: 1500, hour: 150 };
+try {
+  const snap = await getSnapshot();
+  const withImg = snap.products.filter((p) => imageUrl(p.img, 800));
+  const pick = [...withImg.filter((p) => p.featured), ...withImg.filter((p) => !p.featured)];
+  photos = pick.slice(0, 3).map((p) => ({ src: imageUrl(p.img, 800)!, alt: p.name }));
+  const s = snap.products.find((p) => p.day >= 1000 && p.day <= 2000 && p.hour > 0) ?? snap.products.find((p) => p.hour > 0);
+  if (s) sample = { name: s.name, day: s.day, hour: s.hour };
+} catch { /* page still works without photos */ }
+cachePublic(Astro.response.headers);
+
+const steps = [
+  { n: '01', title: 'Pick your gear', text: 'Browse cameras, lenses, lights and audio. Tap Add on anything you need: it goes straight into your booking.' },
+  { n: '02', title: 'Choose times and book', text: 'Pick your pickup and return time. You see the exact price before you book. First time only: upload one ID.' },
+  { n: '03', title: 'We confirm', text: 'Our team checks availability and your ID, then approves. You get an email the moment it is confirmed.' },
+  { n: '04', title: 'Pick up, shoot, return', text: 'Collect from our Vyttila shop any time, day or night. Return on time, or extend from your account.' },
+];
+
+const bring = [
+  { title: 'Your booking ref', text: 'On your phone or email, like LUK-2026-00012.', icon: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5' },
+  { title: 'Original ID', text: 'The same ID you uploaded: Aadhaar, Voter ID or Driving Licence.', icon: 'M3 6h18v12H3zM7 10h4M7 14h6M15 10h2v4h-2z' },
+  { title: 'Payment', text: 'Pay at the counter by cash, UPI or card. Nothing is charged online.', icon: 'M3 7h18v10H3zM3 11h18M7 15h3' },
+  { title: 'Deposit, if listed', text: 'Some items need a refundable deposit. You get it back after the return check.', icon: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M9 12l2 2 4-4' },
+];
+
 const faq = [
   ['How is rent calculated?', 'Each full 24 hours is charged at the day rate. Extra hours are charged at the hourly rate, and never more than one extra day. Short rentals are charged hourly.'],
-  ['What ID do I need?', 'One government ID: Aadhaar (masked is fine), Voter ID or Driving Licence. You upload it once with your first booking.'],
+  ['Is there a minimum rental?', 'Yes, usually 4 hours. The product page shows the minimum for each item.'],
+  ['What ID do I need?', 'One government ID: Aadhaar (masked is fine), Voter ID or Driving Licence. You upload it once with your first booking, and it stays private.'],
   ['Do I pay online?', 'No. Booking is free. You pay at the shop when you pick up. Some items need a refundable deposit.'],
-  ['Can I extend my rental?', 'Yes. Request an extension from My bookings before your return time. We confirm it if the gear is free.'],
-  ['What if I return late?', 'Late time is charged hourly at the same rates. Please request an extension instead if you need more time.'],
+  ['Can I cancel?', 'Yes. Cancel from My account while your booking is waiting for approval. After that, call or WhatsApp us.'],
+  ['Can I extend my rental?', 'Yes. Request an extension from My account before your return time. We confirm it if the gear is free.'],
+  ['What if I return late?', 'Late time is charged hourly at the same rates. If you need more time, request an extension instead.'],
+  ['What if something breaks?', 'Tell us straight away. Damage is charged at the repair cost, and the deposit can cover it. Gear that fails on its own is not your cost.'],
 ];
 ---
-<Base title="How it works">
-  <section class="wrap py-14 max-w-3xl">
-    <p class="eyebrow">How it works</p>
-    <h1 class="mt-3 text-5xl font-bold">Simple, fair, hourly.</h1>
-    <dl class="mt-10 space-y-4">
-      {faq.map(([q, a]) => (
-        <div class="card p-6"><dt class="font-bold text-lg">{q}</dt><dd class="mt-2 text-dim leading-relaxed">{a}</dd></div>
-      ))}
-    </dl>
+<Base title="How it works" description="How renting from Lights Up Kochi works: pick gear, book online, we confirm, pick up any time. Hourly pricing, one-time ID, pay at the shop.">
+  <!-- HERO -->
+  <section class="wrap pt-6">
+    <div class="relative overflow-hidden rounded-3xl bg-night text-white">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_85%_10%,#58f80833,transparent_55%)]"></div>
+      <div class="relative grid gap-10 lg:grid-cols-[1.1fr_1fr] items-center px-[clamp(24px,6vw,80px)] py-14 lg:py-20">
+        <div>
+          <p class="eyebrow !text-brand hiw-in" style="--d:0ms">How it works</p>
+          <h1 class="mt-5 text-[clamp(42px,6vw,80px)] font-bold leading-[0.98] tracking-[-0.05em] hiw-in" style="--d:80ms">Simple, fair, <span class="text-brand">hourly.</span></h1>
+          <p class="mt-6 text-[#d4ded2] text-lg leading-relaxed max-w-lg hiw-in" style="--d:160ms">Book online in a minute, pay at the shop, pick up whenever suits you. No online payment, no hidden fees.</p>
+          <div class="mt-8 flex flex-wrap gap-3 hiw-in" style="--d:240ms">
+            <a href="/rent" class="btn-primary h-12 px-6">Browse gear</a>
+            <a href="#price" class="btn h-12 px-6 border border-white/30 bg-white/10 text-white hover:bg-white/15">See how pricing works</a>
+          </div>
+        </div>
+        {photos.length >= 3 ? (
+          <div class="relative h-[300px] sm:h-[380px] hidden sm:block" aria-hidden="true">
+            <img src={photos[0].src} alt="" class="hiw-float absolute left-[4%] top-[6%] w-[52%] aspect-[4/3] object-cover rounded-2xl ring-4 ring-night rotate-[-5deg]" style="--d:0s" loading="eager" />
+            <img src={photos[1].src} alt="" class="hiw-float absolute right-[2%] top-[0%] w-[44%] aspect-[4/3] object-cover rounded-2xl ring-4 ring-night rotate-[4deg]" style="--d:-2s" />
+            <img src={photos[2].src} alt="" class="hiw-float absolute left-[26%] bottom-[0%] w-[50%] aspect-[4/3] object-cover rounded-2xl ring-4 ring-night rotate-[2deg]" style="--d:-4s" />
+            <div class="hiw-float absolute right-[6%] bottom-[10%] rounded-2xl bg-brand text-night px-4 py-3 font-bold shadow-lg" style="--d:-1s">
+              <span class="block text-[11px] uppercase tracking-[0.14em]">Open</span>24 hours
+            </div>
+          </div>
+        ) : (
+          <img src="/brand/mark-light.png" alt="" class="hidden lg:block w-[320px] mx-auto opacity-20" />
+        )}
+      </div>
+    </div>
   </section>
+
+  <!-- STEPS -->
+  <section class="wrap mt-20" aria-labelledby="steps-h">
+    <p class="eyebrow">Four steps</p>
+    <h2 id="steps-h" class="mt-3 text-4xl font-bold">From browsing to shooting</h2>
+    <ol class="mt-12 relative" id="steps">
+      <span class="absolute left-[23px] top-2 bottom-2 w-[3px] rounded-full bg-line hidden md:block" aria-hidden="true"></span>
+      <span id="stepsFill" class="absolute left-[23px] top-2 w-[3px] rounded-full bg-brand hidden md:block transition-[height] duration-700 ease-out" style="height:0" aria-hidden="true"></span>
+      {steps.map((s, i) => (
+        <li class="hiw-step relative md:pl-20 pb-14 last:pb-0 grid gap-6 lg:grid-cols-2 items-center reveal">
+          <span class="hiw-num absolute left-0 top-0 hidden md:grid size-12 place-items-center rounded-full border-2 border-line bg-bg font-display font-bold transition-colors duration-500">{s.n}</span>
+          <div class:list={[i % 2 === 1 && 'lg:order-2']}>
+            <p class="md:hidden font-display text-brand-ink dark:text-brand font-bold">{s.n}</p>
+            <h3 class="text-2xl font-bold">{s.title}</h3>
+            <p class="mt-3 text-dim text-lg leading-relaxed max-w-md">{s.text}</p>
+          </div>
+
+          <!-- illustrated screen for each step -->
+          <div class="card p-5 sm:p-6 bg-soft/60 max-w-md w-full lg:justify-self-center">
+            {i === 0 && (
+              <div class="grid grid-cols-2 gap-3">
+                {[0, 1].map((k) => (
+                  <div class="card overflow-hidden">
+                    <div class="aspect-[4/3] bg-soft">{photos[k] && <img src={photos[k].src} alt="" loading="lazy" class="size-full object-cover" />}</div>
+                    <div class="p-3">
+                      <p class="text-xs font-bold truncate">{photos[k]?.alt ?? 'Camera'}</p>
+                      <span class:list={['mt-2 h-8 rounded-full text-xs font-bold grid place-items-center', k === 0 ? 'hiw-tap bg-brand text-night' : 'border border-line']}>{k === 0 ? '+ Add' : '− 1 +'}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {i === 1 && (
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="card px-3 py-2.5"><p class="text-[10px] font-extrabold uppercase tracking-wider text-dim">Pickup</p><p class="text-sm font-bold">Sat, 10:00 am</p></div>
+                  <div class="card px-3 py-2.5"><p class="text-[10px] font-extrabold uppercase tracking-wider text-dim">Return</p><p class="text-sm font-bold">Sun, 2:00 pm</p></div>
+                </div>
+                <div class="card px-4 py-3 flex items-center gap-3">
+                  <span class="size-9 rounded-xl bg-brand-soft dark:bg-brand/15 text-brand-ink dark:text-brand grid place-items-center"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h4M7 14h6"/></svg></span>
+                  <div class="flex-1"><p class="text-sm font-bold">ID uploaded</p><p class="text-xs text-dim">One time only · private</p></div>
+                  <span class="hiw-pop size-6 rounded-full bg-brand text-night grid place-items-center text-xs font-bold">✓</span>
+                </div>
+                <div class="rounded-xl bg-night text-white dark:bg-brand dark:text-night h-11 grid place-items-center text-sm font-bold">Book now · {inr(sample.day + 4 * sample.hour)}</div>
+              </div>
+            )}
+            {i === 2 && (
+              <div class="card p-4">
+                <div class="flex items-center gap-2 text-xs text-dim"><span class="size-2 rounded-full bg-brand"></span>Lights Up Kochi · just now</div>
+                <p class="mt-3 font-bold">Your booking is confirmed</p>
+                <p class="mt-1 text-sm text-dim">LUK-2026-00012 · pickup Sat, 10:00 am</p>
+                <div class="mt-4 flex items-center gap-3">
+                  <span class="hiw-pop size-12 rounded-full bg-brand text-night grid place-items-center text-xl font-bold" style="--d:200ms">✓</span>
+                  <div class="flex-1 space-y-2"><span class="block h-2 rounded-full bg-line w-full"></span><span class="block h-2 rounded-full bg-line w-2/3"></span></div>
+                </div>
+              </div>
+            )}
+            {i === 3 && (
+              <div class="rounded-2xl bg-night text-[#cdd8cb] p-5 dark:ring-1 dark:ring-white/15">
+                <div class="flex items-center justify-between">
+                  <img src="/brand/logo-light-480.webp" alt="" class="h-7 w-auto" loading="lazy" />
+                  <span class="rounded-full bg-brand text-night text-[11px] font-bold px-2.5 py-1">Picked up</span>
+                </div>
+                <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div><dt class="text-[10px] uppercase tracking-wider text-brand font-extrabold">Shop</dt><dd class="text-white">Vyttila, Kochi</dd></div>
+                  <div><dt class="text-[10px] uppercase tracking-wider text-brand font-extrabold">Hours</dt><dd class="text-white">24 / 7</dd></div>
+                </dl>
+                <div class="mt-4 h-2 rounded-full bg-white/10 overflow-hidden"><span class="hiw-bar block h-full bg-brand rounded-full"></span></div>
+                <p class="mt-2 text-xs">Return Sun, 2:00 pm</p>
+              </div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- PRICE -->
+  <section id="price" class="wrap mt-24 scroll-mt-24" aria-labelledby="price-h">
+    <div class="grid gap-10 lg:grid-cols-[1fr_1.1fr] items-center">
+      <div class="reveal">
+        <p class="eyebrow">Pricing</p>
+        <h2 id="price-h" class="mt-3 text-4xl font-bold leading-tight">Pay for the hours you use</h2>
+        <p class="mt-4 text-dim text-lg leading-relaxed">Every full 24 hours is one day rate. Hours on top are charged hourly, and never cost more than one extra day. Drag the slider to see it.</p>
+        <ul class="mt-6 space-y-2 text-[15px]">
+          <li class="flex gap-3"><span class="mt-2 size-2 shrink-0 rounded-full bg-brand"></span>No booking fee, no online payment</li>
+          <li class="flex gap-3"><span class="mt-2 size-2 shrink-0 rounded-full bg-brand"></span>The same rule for late returns and extensions</li>
+          <li class="flex gap-3"><span class="mt-2 size-2 shrink-0 rounded-full bg-brand"></span>Longer-rental discounts, when offered, apply automatically</li>
+        </ul>
+      </div>
+
+      <div class="card p-6 sm:p-8 reveal" id="calc" data-day={sample.day} data-hour={sample.hour}>
+        <div class="flex items-baseline justify-between gap-4">
+          <p class="font-bold">{sample.name}</p>
+          <p class="text-sm text-dim">{inr(sample.day)}/day · {inr(sample.hour)}/hr</p>
+        </div>
+        <label for="hrs" class="label mt-6 block">Rental length: <span id="hrsLabel" class="text-ink normal-case tracking-normal text-sm">1 day 4 hours</span></label>
+        <input id="hrs" type="range" min="4" max="96" step="1" value="28" class="hiw-range mt-3 w-full" />
+        <div class="mt-1 flex justify-between text-xs text-dim"><span>4 h</span><span>1 day</span><span>2 days</span><span>3 days</span><span>4 days</span></div>
+
+        <div class="mt-6 rounded-2xl bg-soft p-5 space-y-2 text-sm">
+          <div class="flex justify-between"><span id="lineDays" class="text-dim">1 × day rate</span><span id="amtDays" class="font-bold">₹0</span></div>
+          <div class="flex justify-between"><span id="lineHrs" class="text-dim">4 extra hours</span><span id="amtHrs" class="font-bold">₹0</span></div>
+          <p id="capNote" class="text-xs text-brand-ink dark:text-brand font-bold hidden">Extra hours capped at one day rate</p>
+          <div class="border-t border-line pt-3 flex justify-between items-baseline"><span class="font-bold">Estimated rent</span><span id="total" class="font-display text-3xl font-bold">₹0</span></div>
+        </div>
+        <p class="mt-3 text-xs text-dim">Example only. Your exact price, with any discount, is shown before you book.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AT THE COUNTER -->
+  <section class="wrap mt-24" aria-labelledby="bring-h">
+    <div class="reveal">
+      <p class="eyebrow">At pickup</p>
+      <h2 id="bring-h" class="mt-3 text-4xl font-bold">What to bring</h2>
+    </div>
+    <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {bring.map((b, i) => (
+        <li class="card p-6 reveal hover:-translate-y-1 hover:border-ink transition-[transform,border-color] duration-300" style={`--d:${i * 90}ms`}>
+          <span class="size-12 rounded-2xl bg-brand text-night grid place-items-center">
+            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={b.icon} /></svg>
+          </span>
+          <h3 class="mt-5 text-lg font-bold">{b.title}</h3>
+          <p class="mt-2 text-sm text-dim leading-relaxed">{b.text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- EXTEND / RETURN -->
+  <section class="wrap mt-20 grid gap-4 md:grid-cols-2">
+    <div class="rounded-3xl bg-night text-[#cdd8cb] p-8 reveal dark:ring-1 dark:ring-white/15">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand">Need more time?</p>
+      <h2 class="mt-3 text-3xl font-bold text-white">Extend from your phone</h2>
+      <p class="mt-3 leading-relaxed">Open My account, choose the items and the new return time. You see the extra cost first, and we confirm if the gear is free.</p>
+      <a href="/account" class="mt-6 btn-primary h-11 px-5">Go to My account</a>
+    </div>
+    <div class="card p-8 reveal" style="--d:90ms">
+      <p class="eyebrow">Returning</p>
+      <h2 class="mt-3 text-3xl font-bold">Quick check, and you are done</h2>
+      <p class="mt-3 text-dim leading-relaxed">Bring everything back with the accessories you got. We check it with you, settle any late hours, refund the deposit and hand you a return slip.</p>
+      <a href="/terms" class="mt-6 btn-outline h-11 px-5">Read the rental terms</a>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="wrap mt-24 grid gap-10 lg:grid-cols-[1fr_1.4fr]" aria-labelledby="faq-h">
+    <div class="reveal">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-h" class="mt-3 text-4xl font-bold leading-tight">Good to know</h2>
+      <p class="mt-4 text-dim leading-relaxed">Still unsure? <a class="link" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener">Ask us on WhatsApp</a> or see the <a class="link" href="/contact">contact page</a>.</p>
+    </div>
+    <div class="card divide-y divide-line reveal">
+      {faq.map(([q, a]) => (
+        <details class="group px-6 py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-lg">
+            {q}
+            <span class="grid size-8 shrink-0 place-items-center rounded-full border border-line transition-transform duration-300 group-open:rotate-45 group-open:bg-brand group-open:border-brand group-open:text-night" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-3 text-dim leading-relaxed">{a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="wrap mt-20">
+    <div class="rounded-[28px] bg-brand text-night p-8 md:p-12 flex flex-col md:flex-row md:items-center gap-6 justify-between reveal">
+      <div>
+        <h2 class="text-3xl md:text-4xl font-bold leading-tight">Ready to shoot?</h2>
+        <p class="mt-2 text-lg">Pick your gear now and collect it whenever you like.</p>
+      </div>
+      <a class="btn h-12 px-6 bg-night text-white hover:bg-black shrink-0" href="/rent">Browse gear →</a>
+    </div>
+  </section>
+
+  <style>
+    .hiw-in { opacity: 0; transform: translateY(14px); animation: hiw-up .7s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+    @keyframes hiw-up { to { opacity: 1; transform: none; } }
+    .hiw-float { animation: hiw-float 7s ease-in-out infinite; animation-delay: var(--d, 0s); }
+    @keyframes hiw-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+    .reveal.is-in { opacity: 1; transform: none; }
+    .hiw-step.is-in .hiw-num { border-color: var(--color-brand); background: var(--color-brand); color: #101511; }
+    .hiw-tap { animation: hiw-tap 2.4s ease-in-out infinite; }
+    @keyframes hiw-tap { 0%, 70%, 100% { transform: scale(1); } 78% { transform: scale(.9); } 86% { transform: scale(1.06); } }
+    .hiw-pop { transform: scale(0); }
+    .is-in .hiw-pop { animation: hiw-pop .5s cubic-bezier(.3,1.6,.5,1) forwards; animation-delay: calc(var(--d, 0ms) + 350ms); }
+    @keyframes hiw-pop { to { transform: scale(1); } }
+    .hiw-bar { width: 8%; }
+    .is-in .hiw-bar { animation: hiw-bar 3.5s ease-in-out .4s infinite alternate; }
+    @keyframes hiw-bar { to { width: 72%; } }
+    .hiw-range { accent-color: var(--color-brand-ink); height: 28px; }
+    :global(.dark) .hiw-range { accent-color: var(--color-brand); }
+    @media (prefers-reduced-motion: reduce) {
+      .hiw-in, .reveal, .hiw-pop { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
+      .hiw-float, .hiw-tap, .is-in .hiw-bar { animation: none !important; }
+      .hiw-bar { width: 60%; }
+    }
+  </style>
+
+  <script>
+    import { estimate } from '../lib/pricing';
+
+    // scroll reveal
+    const els = document.querySelectorAll<HTMLElement>('.reveal');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+      }, { rootMargin: '0px 0px -12% 0px' });
+      els.forEach((el) => io.observe(el));
+    } else els.forEach((el) => el.classList.add('is-in'));
+
+    // timeline fill follows the furthest step reached
+    const list = document.getElementById('steps');
+    const fill = document.getElementById('stepsFill');
+    if (list && fill) {
+      const update = () => {
+        const reached = [...list.querySelectorAll<HTMLElement>('.hiw-step.is-in')].pop();
+        if (reached) fill.style.height = `${reached.offsetTop + 24}px`;
+      };
+      new MutationObserver(update).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+
+    // price slider
+    const calc = document.getElementById('calc');
+    const range = document.getElementById('hrs') as HTMLInputElement | null;
+    if (calc && range) {
+      const day = Number(calc.dataset.day), hour = Number(calc.dataset.hour);
+      const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+      const $ = (id: string) => document.getElementById(id)!;
+      const render = () => {
+        const h = Number(range.value), d = Math.floor(h / 24), x = h % 24;
+        const capped = x * hour > day;
+        $('hrsLabel').textContent = [d && `${d} ${d === 1 ? 'day' : 'days'}`, x && `${x} ${x === 1 ? 'hour' : 'hours'}`].filter(Boolean).join(' ');
+        $('lineDays').textContent = `${d} × day rate`;
+        $('amtDays').textContent = inr(d * day);
+        $('lineHrs').textContent = `${x} extra ${x === 1 ? 'hour' : 'hours'} × ${inr(hour)}`;
+        $('amtHrs').textContent = inr(Math.min(x * hour, day));
+        $('capNote').classList.toggle('hidden', !capped);
+        $('total').textContent = inr(estimate(day, hour, h));
+      };
+      range.addEventListener('input', render);
+      render();
+    }
+  </script>
 </Base>
