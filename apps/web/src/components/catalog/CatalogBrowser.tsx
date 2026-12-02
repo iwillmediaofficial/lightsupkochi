@@ -144,6 +144,7 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
                     badge: p.featured ? 'Popular' : null,
                     muted: p.units === 0,
                   }}
+                  quick={{ type: 'product', id: p.id, slug: p.slug, name: p.name, img: p.img, max: p.units, category: p.category }}
                 />
               </li>
             ))}

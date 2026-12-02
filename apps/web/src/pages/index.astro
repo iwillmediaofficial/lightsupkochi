@@ -61,7 +61,7 @@ const steps = [
       </div>
       <ul class="mt-8 grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
         {featured.map((p) => (
-          <li><ProductCard item={{ href: `/product/${p.slug}`, name: p.name, eyebrow: catName[p.category ?? ''], summary: p.summary, day: p.day, hour: p.hour, img: p.img }} /></li>
+          <li><ProductCard client:idle item={{ href: `/product/${p.slug}`, name: p.name, eyebrow: catName[p.category ?? ''], summary: p.summary, day: p.day, hour: p.hour, img: p.img, muted: p.units === 0 }} quick={{ type: 'product', id: p.id, slug: p.slug, name: p.name, img: p.img, max: p.units, category: p.category }} /></li>
         ))}
       </ul>
     </section>

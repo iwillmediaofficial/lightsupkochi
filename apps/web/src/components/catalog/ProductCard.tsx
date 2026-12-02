@@ -1,4 +1,5 @@
 import { imageUrl, imageSrcSet, inr, type Img } from '../../lib/catalog';
+import QuickAdd, { type QuickItem } from './QuickAdd';
 
 export interface CardItem {
   href: string;
@@ -12,10 +13,11 @@ export interface CardItem {
   muted?: boolean;
 }
 
-export default function ProductCard({ item, eager = false }: { item: CardItem; eager?: boolean }) {
+export default function ProductCard({ item, eager = false, quick }: { item: CardItem; eager?: boolean; quick?: QuickItem }) {
   const src = imageUrl(item.img, 800);
   return (
-    <a href={item.href} className="card group overflow-hidden flex flex-col hover:border-ink transition-colors">
+    <div className="card group relative overflow-hidden flex flex-col hover:border-ink transition-colors h-full">
+    <a href={item.href} className="flex-1 flex flex-col">
       <div className="relative aspect-[4/3] bg-soft overflow-hidden">
         {src ? (
           <img
@@ -39,7 +41,7 @@ export default function ProductCard({ item, eager = false }: { item: CardItem; e
         {item.eyebrow && <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-dim">{item.eyebrow}</p>}
         <h3 className="mt-1 font-display font-bold leading-snug">{item.name}</h3>
         {item.summary && <p className="mt-1 text-xs text-dim line-clamp-2">{item.summary}</p>}
-        <div className="mt-auto pt-4 flex items-end justify-between gap-2">
+        <div className={`mt-auto pt-4 ${quick ? 'sm:pr-24' : 'flex items-end justify-between gap-2'}`}>
           <p>
             <span className="font-display text-xl font-bold">{inr(item.day)}</span>
             <span className="text-xs text-dim"> / day</span>
@@ -48,5 +50,7 @@ export default function ProductCard({ item, eager = false }: { item: CardItem; e
         </div>
       </div>
     </a>
+    {quick && <div className="px-4 pb-4 -mt-1 sm:p-0 sm:m-0 sm:absolute sm:right-4 sm:bottom-3.5"><QuickAdd item={quick} /></div>}
+    </div>
   );
 }

@@ -33,6 +33,16 @@ export function addToCart(item: Omit<CartItem, 'qty'>, qty = 1) {
   writeCart(c);
 }
 
+/** Set an item's quantity (0 removes it). */
+export function setCartQty(item: Omit<CartItem, 'qty'>, qty: number) {
+  const c = readCart();
+  const found = c.items.find((i) => i.id === item.id && i.type === item.type);
+  if (qty <= 0) c.items = c.items.filter((i) => i !== found);
+  else if (found) found.qty = Math.min(20, qty);
+  else c.items.push({ ...item, qty: Math.min(20, qty) });
+  writeCart(c);
+}
+
 export function clearCart() {
   writeCart({ ...EMPTY });
 }
