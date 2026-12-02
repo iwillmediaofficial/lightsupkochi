@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import { SHOP } from '../lib/shop';
+const updated = '2 December 2026';
+const tel = `tel:${SHOP.phone.replace(/\s/g, '')}`;
+---
+<Base title="Privacy policy" description="How Lights Up Kochi collects, uses, stores and deletes your personal data and ID documents.">
+  <section class="wrap py-14 max-w-3xl">
+    <p class="eyebrow">Privacy</p>
+    <h1 class="mt-3 text-4xl font-bold">Privacy policy</h1>
+    <p class="mt-3 text-sm text-dim">Last updated {updated}.</p>
+
+    <div class="mt-10 space-y-10 text-dim leading-relaxed">
+      <p>{SHOP.name} ({SHOP.address}) rents camera, lighting and audio equipment. This policy explains what personal data we collect, why, and the choices you have. It follows India's Digital Personal Data Protection Act, 2023.</p>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">What we collect</h2>
+        <ul class="mt-3 list-disc pl-5 space-y-2">
+          <li><b class="text-ink">Account details:</b> name, email, mobile and WhatsApp number, address, city and PIN code.</li>
+          <li><b class="text-ink">ID document:</b> photos of one government ID (Aadhaar, Voter ID or Driving Licence), its type and the last four digits of its number.</li>
+          <li><b class="text-ink">Rental records:</b> bookings, the equipment and units you rented, times, payments, deposits, charges, rental slips and notes our staff add about a rental.</li>
+          <li><b class="text-ink">Technical data:</b> what your browser sends to load the site and keep you signed in. We do not use advertising or tracking cookies.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">Why we use it</h2>
+        <ul class="mt-3 list-disc pl-5 space-y-2">
+          <li>To confirm who you are before handing over expensive equipment, and to prevent fraud and theft.</li>
+          <li>To take, approve and manage your bookings, extensions, pickups and returns, and to print rental slips.</li>
+          <li>To contact you about your bookings by email, phone or WhatsApp.</li>
+          <li>To keep accounts and records that the law requires.</li>
+        </ul>
+        <p class="mt-3">You give your consent when you create an account, upload your ID and accept the rental terms. We do not sell your data or use it for advertising.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">How your ID is protected</h2>
+        <ul class="mt-3 list-disc pl-5 space-y-2">
+          <li>ID photos are stored in private storage. They are never public and have no shareable link.</li>
+          <li>Only our staff can view them, and every view is recorded with who viewed it and when.</li>
+          <li>We store only the last four digits of the ID number, never the full number as text.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">Who we share it with</h2>
+        <p class="mt-3">Only the service providers that run this website, under contract and only to provide their service: Supabase (database and sign-in), Cloudflare (website hosting and file storage) and Resend (sending emails). Their servers may be outside India. We also share data when the law requires it, for example with the police after a theft.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">How long we keep it</h2>
+        <ul class="mt-3 list-disc pl-5 space-y-2">
+          <li>ID photos are deleted after 24 months without a rental, or sooner when you ask, unless a rental is still open or a dispute is unresolved.</li>
+          <li>Booking and payment records are kept as long as tax and accounting laws require.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">Your rights</h2>
+        <p class="mt-3">You can see and correct your contact details at any time in <a class="link" href="/account">My account</a>. You can also ask us to:</p>
+        <ul class="mt-3 list-disc pl-5 space-y-2">
+          <li>give you a summary of the personal data we hold about you;</li>
+          <li>correct or complete it;</li>
+          <li>delete your ID photos or your account, and withdraw your consent (we may keep records the law requires, and cannot rent to you without an ID on file);</li>
+          <li>name someone to act for you if you die or cannot act yourself.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-bold text-ink">Contact and complaints</h2>
+        <p class="mt-3">For any privacy question, request or complaint, call <a class="link" href={tel}>{SHOP.phone}</a>, <a class="link" href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noopener">message us on WhatsApp</a>, or visit the shop. We reply within 7 days. If you are not satisfied, you can complain to the Data Protection Board of India.</p>
+      </div>
+
+      <p class="text-sm">We may update this policy. The date at the top shows the latest version. See also our <a class="link" href="/terms">rental terms</a>.</p>
+    </div>
+  </section>
+</Base>

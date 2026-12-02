@@ -1,14 +1,84 @@
 ---
 import Base from '../layouts/Base.astro';
+import { SHOP } from '../lib/shop';
+const updated = '2 December 2026';
+const sections: { h: string; p: string[] }[] = [
+  {
+    h: 'Who can rent',
+    p: [
+      'You must be at least 18 years old and create an account with your real name, mobile number and address.',
+      'Before your first rental you upload one valid government ID (Aadhaar, Voter ID or Driving Licence). We may ask to see the original at pickup. We can refuse or cancel a rental if the ID cannot be verified.',
+    ],
+  },
+  {
+    h: 'Bookings',
+    p: [
+      'An online booking is a request. It is confirmed only when our team approves it and you receive a confirmation. Prices shown at booking are the prices you pay for the booked period.',
+      'You can cancel a booking online while it is waiting for approval. After it is approved, please call or WhatsApp the shop to cancel or change it.',
+      'If you do not collect the gear at the booked pickup time and have not told us, we may mark the booking as a no-show and release the gear to other customers.',
+    ],
+  },
+  {
+    h: 'Prices and payment',
+    p: [
+      'Rent is charged hourly: each full 24 hours is charged at the day rate, and the extra hours at the hourly rate, never more than one more day rate. A minimum rental period may apply.',
+      'There is no online payment. You pay at the shop, in cash, UPI or card, at pickup or as agreed with our staff. You get a rental slip at pickup and at return.',
+      'Some items need a refundable security deposit, shown on the item page. It is returned at the end of the rental after the gear is checked, minus any charges below.',
+    ],
+  },
+  {
+    h: 'Pickup and return',
+    p: [
+      `Pickup and return are at our shop: ${SHOP.address}. We are open 24 hours.`,
+      'Check the gear with our staff at pickup. Anything missing or faulty must be reported before you leave the shop.',
+      'Return everything on time, with all accessories, batteries, cards, cases and cables you received.',
+    ],
+  },
+  {
+    h: 'Late returns and extensions',
+    p: [
+      'If you return late, the extra time is charged at the same hourly rule as the rental. A fixed late fee may also apply.',
+      'Need more time? Request an extension from My account or call us before your return time. An extension is valid only after we confirm it, because the gear may be booked by someone else.',
+    ],
+  },
+  {
+    h: 'Care, damage and loss',
+    p: [
+      'You are responsible for the gear from pickup until it is back with us. Use it as the maker intends, keep it away from water, sand and extreme heat unless it is built for that, and do not open, repair or modify it.',
+      'Damage, missing parts and loss are charged at the actual repair cost or, if it cannot be repaired, the replacement cost. These charges may be taken from the deposit; any amount above the deposit must be paid separately.',
+      'Report theft or loss to us immediately, and to the police for theft. Please share a copy of the police complaint.',
+      'Do not sub-rent, lend or take the gear outside India without our written permission.',
+    ],
+  },
+  {
+    h: 'Our responsibility',
+    p: [
+      'We check and test every item before it goes out. If an item fails during your rental through no fault of yours, tell us at once: we will replace it if we can, or refund the rent for the time it could not be used.',
+      'We are not responsible for lost footage, data, missed shoots or other indirect losses. Always back up your recordings.',
+    ],
+  },
+  {
+    h: 'Refusal and changes',
+    p: [
+      'We may refuse a rental, or end one early, if these terms are broken. We may update these terms; the version shown here when you book applies to that booking.',
+      'These terms are governed by the laws of India, and the courts at Ernakulam, Kerala have jurisdiction.',
+    ],
+  },
+];
 ---
-<Base title="Rental terms">
+<Base title="Rental terms" description="Rental terms of Lights Up Kochi: bookings, ID, hourly pricing, deposits, late returns, extensions, damage and loss.">
   <section class="wrap py-14 max-w-3xl">
     <p class="eyebrow">Rental terms</p>
     <h1 class="mt-3 text-4xl font-bold">Rental terms</h1>
-    <div class="mt-8 space-y-4 text-dim leading-relaxed">
-      <p>Equipment must be returned in the same condition it was given. Late returns are charged hourly at the item's rates. Damages and losses are deducted from the deposit or charged at repair or replacement cost.</p>
-      <p>A valid government ID is required for every customer. We store it securely and only staff can view it.</p>
-      <p class="text-sm">Full terms will be published before launch.</p>
+    <p class="mt-3 text-sm text-dim">Last updated {updated}. Questions? Call <a class="link" href={`tel:${SHOP.phone.replace(/\s/g, '')}`}>{SHOP.phone}</a>.</p>
+    <div class="mt-10 space-y-10">
+      {sections.map((s, i) => (
+        <div>
+          <h2 class="text-xl font-bold">{i + 1}. {s.h}</h2>
+          <div class="mt-3 space-y-3 text-dim leading-relaxed">{s.p.map((t) => <p>{t}</p>)}</div>
+        </div>
+      ))}
+      <p class="text-sm text-dim">How we handle your personal data and ID is explained in our <a class="link" href="/privacy">privacy policy</a>.</p>
     </div>
   </section>
 </Base>

@@ -314,7 +314,7 @@ export default function BookApp() {
                     {needs.terms && (
                       <label className="flex gap-3 text-sm cursor-pointer">
                         <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-brand-ink)]" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-                        <span>I agree to the <a href="/terms" target="_blank" className="link">rental terms</a>: I return the gear on time and in the same condition.</span>
+                        <span>I agree to the <a href="/terms" target="_blank" className="link">rental terms</a> and <a href="/privacy" target="_blank" className="link">privacy policy</a>: I return the gear on time and in the same condition.</span>
                       </label>
                     )}
                     {error && <p role="alert" className="rounded-xl bg-bad/10 text-bad text-sm px-3.5 py-2.5">{error}</p>}

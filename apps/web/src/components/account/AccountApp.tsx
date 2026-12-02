@@ -139,6 +139,7 @@ export default function AccountApp() {
               ) : <button type="button" className="btn-outline btn-sm mt-4" onClick={() => setShowId(true)}>Upload ID now</button>
             )}
           </div>
+          <ChangePassword />
         </aside>
       </div>
 
@@ -174,6 +175,56 @@ function Field(props: {
         autoComplete={props.autoComplete}
         inputMode={props.inputMode}
       />
+    </div>
+  );
+}
+
+function ChangePassword() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const next = String(f.get('next') ?? ''), again = String(f.get('again') ?? '');
+    if (next.length < 8) return setMsg({ ok: false, text: 'New password must be at least 8 characters.' });
+    if (next !== again) return setMsg({ ok: false, text: 'The two new passwords do not match.' });
+    setBusy(true); setMsg(null);
+    const { error } = await supabase().auth.updateUser({ password: next });
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: friendlyError(error) });
+    form.reset();
+    setMsg({ ok: true, text: 'Password changed.' });
+    setOpen(false);
+  }
+
+  return (
+    <div className="card p-6">
+      <h2 className="text-lg font-bold">Password</h2>
+      {!open ? (
+        <>
+          {msg?.ok && <p role="status" className="mt-3 text-sm text-ok">{msg.text}</p>}
+          <button type="button" className="btn-outline btn-sm mt-4" onClick={() => { setOpen(true); setMsg(null); }}>Change password</button>
+        </>
+      ) : (
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <div>
+            <label className="label" htmlFor="pw-next">New password</label>
+            <input className="input" id="pw-next" name="next" type="password" autoComplete="new-password" minLength={8} required />
+          </div>
+          <div>
+            <label className="label" htmlFor="pw-again">New password again</label>
+            <input className="input" id="pw-again" name="again" type="password" autoComplete="new-password" minLength={8} required />
+          </div>
+          {msg && !msg.ok && <p role="alert" className="text-sm text-bad">{msg.text}</p>}
+          <div className="flex gap-2">
+            <button className="btn-primary btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => { setOpen(false); setMsg(null); }}>Cancel</button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

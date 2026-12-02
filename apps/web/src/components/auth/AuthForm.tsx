@@ -147,6 +147,11 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
         <button className="btn-primary w-full h-12 text-[15px]" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
         </button>
+        {mode === 'signup' && (
+          <p className="text-xs text-dim text-center">
+            By creating an account you agree to our <a href="/terms" target="_blank" className="link">rental terms</a> and <a href="/privacy" target="_blank" className="link">privacy policy</a>.
+          </p>
+        )}
       </form>
 
       <p className="mt-6 text-sm text-dim text-center">

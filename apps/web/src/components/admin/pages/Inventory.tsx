@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { supabase, atLeast, type Me } from '../../../lib/supabase';
 import { PageHeader, Loading, ErrorBox, Empty, Stat, fmtDateTime } from '../ui';
 import { AdjustUnit } from './ProductEditor';
+import { ScheduleMaintenance, MaintenanceList } from './Maintenance';
 
 type U = { id: string; asset_tag: string; serial_no: string | null; status: string; condition: string; notes: string | null; product: { id: string; name: string } };
 type Adj = { id: number; change: string; reason: string; created_at: string; product: { name: string } | null; unit: { asset_tag: string } | null };
@@ -17,6 +18,7 @@ export default function Inventory({ me }: { me: Me }) {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
   const [adjust, setAdjust] = useState<U | null>(null);
+  const [maint, setMaint] = useState<U | null>(null);
 
   useEffect(() => { const t = setTimeout(() => { setDeb(q.trim()); setPage(0); }, 250); return () => clearTimeout(t); }, [q]);
 
@@ -100,7 +102,10 @@ export default function Inventory({ me }: { me: Me }) {
                   <td className="px-4 py-2.5 text-dim">{u.serial_no ?? '—'}</td>
                   <td className="px-4 py-2.5 whitespace-nowrap"><span className={BADGE[u.status]}>{u.status}</span> <span className="text-xs text-dim">{u.condition}</span></td>
                   <td className="px-4 py-2.5 text-dim text-xs max-w-[240px] truncate">{u.notes ?? ''}</td>
-                  <td className="px-4 py-2.5 text-right">{canEdit && <button className="btn-ghost btn-sm" onClick={() => setAdjust(u)}>Change…</button>}</td>
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">{canEdit && <>
+                    <button className="btn-ghost btn-sm" onClick={() => setMaint(u)}>Maintenance…</button>
+                    <button className="btn-ghost btn-sm" onClick={() => setAdjust(u)}>Change…</button>
+                  </>}</td>
                 </tr>
               ))}
             </tbody>
@@ -112,6 +117,8 @@ export default function Inventory({ me }: { me: Me }) {
           </div>
         </div>
       )}
+
+      <MaintenanceList canEdit={canEdit} />
 
       <h2 className="mt-10 mb-3 font-bold text-lg">Recent stock changes</h2>
       {log.isLoading ? <Loading /> : !log.data?.length ? <Empty>No changes recorded yet.</Empty> : (
@@ -128,6 +135,7 @@ export default function Inventory({ me }: { me: Me }) {
         </ul>
       )}
 
+      {maint && <ScheduleMaintenance unit={maint} onClose={() => setMaint(null)} onDone={() => { setMaint(null); qc.invalidateQueries({ queryKey: ['maintenance'] }); qc.invalidateQueries({ queryKey: ['calendar'] }); }} />}
       {adjust && <AdjustUnit unit={adjust} onClose={() => setAdjust(null)} onDone={() => { setAdjust(null); qc.invalidateQueries({ queryKey: ['inventory'] }); }} />}
     </>
   );

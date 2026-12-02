@@ -68,7 +68,7 @@ export default function IdUpload({ onDone, rejectedReason }: { onDone: () => voi
         <input id="last4" className="input w-40 font-mono tracking-widest" maxLength={4} value={last4} onChange={(e) => setLast4(e.target.value.trim())} placeholder="1234" />
       </div>
 
-      <p className="text-xs text-dim leading-relaxed">🔒 Your ID is stored privately and only our staff can view it, for rental verification only. You upload it once.</p>
+      <p className="text-xs text-dim leading-relaxed">🔒 Your ID is stored privately and only our staff can view it, for rental verification only. You upload it once. <a href="/privacy" target="_blank" className="link">How we protect it</a></p>
       {error && <p role="alert" className="rounded-xl bg-bad/10 text-bad text-sm px-3.5 py-2.5">{error}</p>}
       <button type="button" className="btn-dark w-full" disabled={!!busy} onClick={submit}>{busy ?? 'Upload ID'}</button>
     </div>

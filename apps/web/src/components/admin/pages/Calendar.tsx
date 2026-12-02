@@ -67,7 +67,7 @@ export default function Calendar() {
 
   return (
     <>
-      <PageHeader title="Availability" sub="Which unit is booked when. Only units with bookings or maintenance in this window are listed." />
+      <PageHeader title="Availability" sub="Which unit is booked when. Only units with bookings or maintenance in this window are listed. Schedule maintenance in Units & stock." />
       <div className="flex flex-wrap gap-2 mb-4 items-center">
         <button className="btn-outline btn-sm" onClick={() => setFrom((f) => f - days * DAY)}>← Earlier</button>
         <button className="btn-outline btn-sm" onClick={() => setFrom(today.getTime())}>Today</button>
