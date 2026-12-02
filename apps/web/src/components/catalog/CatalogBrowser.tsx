@@ -13,7 +13,25 @@ const PRICES: [string, string, number, number][] = [
 ];
 const RAIL_KEY = 'luk-rail';
 
-const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// fold accents and letters NFKD leaves alone (RØDE → rode), drop punctuation
+const FOLD: Record<string, string> = { ø: 'o', æ: 'ae', œ: 'oe', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' };
+/** filters and search as written in the page URL */
+function fromUrl(): { q: string; f: Filters } {
+  const p = new URLSearchParams(location.search);
+  const price = p.get('price') ?? '';
+  return {
+    q: p.get('q') ?? '',
+    f: {
+      sort: SORTS.find(([k]) => k === p.get('sort'))?.[0] ?? 'featured',
+      brands: (p.get('brand') ?? '').split(',').filter(Boolean),
+      price: PRICES.some(([k]) => k === price) ? price : '',
+      avail: p.get('avail') === '1',
+    },
+  };
+}
+
+const norm = (s: string) =>
+  s.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[øæœßđłþ]/g, (c) => FOLD[c]).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 function Icon({ name, className = 'size-5' }: { name: string | null; className?: string }) {
   return (
@@ -29,31 +47,37 @@ function Icon({ name, className = 'size-5' }: { name: string | null; className?:
  * search bar and a side drawer with sort / brand / price / availability.
  */
 export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot: Snapshot; initialCategory: string | null }) {
+  const catTitle: Record<string, string> = Object.fromEntries(snapshot.categories.map((c) => [c.slug, c.name]));
   const [category, setCategory] = useState<string | null>(initialCategory);
   const [q, setQ] = useState('');
   const [f, setF] = useState<Filters>(NONE);
   const [limit, setLimit] = useState(PAGE);
   const [rail, setRail] = useState(true);
   const [draft, setDraft] = useState<Filters | null>(null);
+  const [anim, setAnim] = useState(false); // no rail slide on first paint
   const drawerRef = useRef<HTMLDivElement>(null);
   const pending = useRef<Filters | null>(null); // filters to apply once Back has closed the drawer
   const listTop = useRef<HTMLDivElement>(null);
 
   // read ?q= &sort= &brand= &price= &avail= after hydration (the HTML itself is cached without them)
   useEffect(() => {
-    const p = new URLSearchParams(location.search);
-    if (p.get('q')) setQ(p.get('q')!);
-    setF({
-      sort: (SORTS.find(([k]) => k === p.get('sort'))?.[0] ?? 'featured'),
-      brands: p.get('brand') ? p.get('brand')!.split(',').filter(Boolean) : [],
-      price: PRICES.some(([k]) => k === p.get('price')) ? p.get('price')! : '',
-      avail: p.get('avail') === '1',
-    });
+    const u = fromUrl();
+    setQ(u.q);
+    setF(u.f);
     try { if (localStorage.getItem(RAIL_KEY) === 'closed') setRail(false); } catch {}
+    requestAnimationFrame(() => requestAnimationFrame(() => setAnim(true)));
+    // a reload while the drawer was open leaves its marker on this history entry
+    if (history.state?.lukDrawer) history.replaceState(null, '');
     const onPop = () => {
-      setCategory(location.pathname.split('/')[2] || null);
+      const slug = location.pathname.split('/')[2] || null;
+      setCategory(slug);
+      document.title = `${slug ? catTitle[slug] ?? slug : 'Rent equipment'} · Lights Up Kochi`;
       setDraft(null); // Back closes the filter drawer
-      if (pending.current) { setF(pending.current); pending.current = null; }
+      // Back/Forward restore that page's filters; an Apply from the drawer wins over them
+      const u = fromUrl();
+      setQ(u.q);
+      setF(pending.current ?? u.f);
+      pending.current = null;
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -167,8 +191,9 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
         </div>
         <div className="mt-4 grid gap-3 grid-cols-[1fr_180px_180px]">
           {searchBox('')}
-          <select className="input" value={f.brands.length === 1 ? f.brands[0] : ''} onChange={(e) => setF((x) => ({ ...x, brands: e.target.value ? [e.target.value] : [] }))} aria-label="Brand">
-            <option value="">{f.brands.length > 1 ? `${f.brands.length} brands` : 'All brands'}</option>
+          <select className="input" value={f.brands.length === 1 ? f.brands[0] : f.brands.length > 1 ? '__multi' : ''} onChange={(e) => e.target.value !== '__multi' && setF((x) => ({ ...x, brands: e.target.value ? [e.target.value] : [] }))} aria-label="Brand">
+            <option value="">All brands</option>
+            {f.brands.length > 1 && <option value="__multi" hidden>{f.brands.length} brands</option>}
             {brandCounts.map(([b]) => <option key={b} value={b}>{b}</option>)}
           </select>
           <select className="input" value={f.sort} onChange={(e) => setF((x) => ({ ...x, sort: e.target.value as Sort }))} aria-label="Sort">
@@ -195,7 +220,7 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
       <div className="flex md:block max-md:-mx-[clamp(16px,4vw,56px)]">
         {/* ---------- phone: collapsible category rail ---------- */}
         <nav id="catRail" aria-label="Categories" aria-hidden={!rail}
-          className={`md:hidden shrink-0 sticky top-[133px] self-start h-[calc(100dvh-133px)] overflow-y-auto overflow-x-hidden bg-surface border-r transition-[width,border-color] duration-300 ease-out ${rail ? 'w-[76px] border-line' : 'w-0 border-transparent'}`}>
+          className={`md:hidden shrink-0 sticky top-[133px] self-start h-[calc(100dvh-133px)] overflow-y-auto overflow-x-hidden bg-surface border-r ${anim ? 'transition-[width,border-color] duration-300 ease-out' : ''} ${rail ? 'w-[76px] border-line' : 'w-0 border-transparent'}`}>
           <ul className="w-[76px] py-1">
             {cats.map((c) => {
               const on = c.slug === category;
@@ -218,9 +243,9 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
         {/* ---------- results ---------- */}
         <div className="flex-1 min-w-0 max-md:px-2.5 max-md:pt-2.5" ref={listTop} style={{ scrollMarginTop: 140 }}>
           {(!rail || chips.length > 0) && (
-            <div className="md:hidden flex flex-wrap gap-1.5 mb-2">
+            <div className={`flex flex-wrap gap-1.5 mb-2 md:mt-4 md:mb-0 ${chips.length ? '' : 'md:hidden'}`}>
               {!rail && (
-                <button type="button" onClick={() => toggleRail(true)} className="h-8 pl-2 pr-3 rounded-full bg-night text-white text-xs font-bold inline-flex items-center gap-1.5 dark:bg-brand dark:text-night">
+                <button type="button" onClick={() => toggleRail(true)} className="md:hidden h-8 pl-2 pr-3 rounded-full bg-night text-white text-xs font-bold inline-flex items-center gap-1.5 dark:bg-brand dark:text-night">
                   <Icon name={curCat.slug ?? 'all'} className="size-4" />{curCat.name} ›
                 </button>
               )}
@@ -249,7 +274,7 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
             <div className="card mt-4 p-10 text-center">
               <p className="font-bold">Nothing found</p>
               <p className="mt-1 text-sm text-dim">Try a different word, or ask us on WhatsApp — we may have it.</p>
-              <button className="btn-outline mt-5" onClick={() => { setQ(''); setF(NONE); pickCategory(null); }}>Clear filters</button>
+              <button className="btn-outline mt-5" onClick={() => { setQ(''); setF(NONE); }}>Clear filters</button>
             </div>
           ) : (
             <>
@@ -327,8 +352,8 @@ export default function CatalogBrowser({ snapshot, initialCategory }: { snapshot
           )}
           <div className="p-4 border-t border-line flex gap-3">
             <button type="button" className="btn-outline h-12 px-5" onClick={() => draft && setDraft({ ...NONE })}>Clear</button>
-            <button type="button" className="btn-primary h-12 flex-1 text-[15px]" onClick={() => closeDrawer(true)}>
-              Show {draftCount} {draftCount === 1 ? 'item' : 'items'}
+            <button type="button" className="btn-primary h-12 flex-1 text-[15px] disabled:opacity-50 disabled:cursor-not-allowed" disabled={draftCount === 0} onClick={() => closeDrawer(true)}>
+              {draftCount === 0 ? 'No matches' : `Show ${draftCount} ${draftCount === 1 ? 'item' : 'items'}`}
             </button>
           </div>
         </div>
