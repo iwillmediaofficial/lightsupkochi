@@ -9,7 +9,8 @@ export const LAND_EVENT = 'luk-cart-land';
 let flying = 0;
 export const inFlight = () => flying;
 
-const ICONS: Record<string, string[]> = {
+export const ICONS: Record<string, string[]> = {
+  all: ['M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
   cameras: ['M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z', 'M8 13a4 4 0 1 0 8 0a4 4 0 1 0-8 0'],
   lenses: ['M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0', 'M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0'],
   lighting: ['M9 18h6M10 22h4', 'M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z'],
@@ -18,6 +19,7 @@ const ICONS: Record<string, string[]> = {
   kit: ['M4 7h16v13H4zM9 7V4h6v3'],
   other: ['M21 8l-9-5-9 5v8l9 5 9-5z', 'M3 8l9 5 9-5M12 13v8'],
 };
+export const iconPaths = (key: string | null | undefined) => ICONS[key ?? ''] ?? ICONS.other;
 const icon = (key: string | null | undefined) =>
   `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(ICONS[key ?? ''] ?? ICONS.other).map((d) => `<path d="${d}"/>`).join('')}</svg>`;
 
