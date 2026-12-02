@@ -51,7 +51,7 @@ jobs:
           ls -lh *.gpg
 
       - name: Store backup (90 days)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: db-backup-${{ github.run_id }}
           path: '*.dump.gpg'
