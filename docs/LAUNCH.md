@@ -9,7 +9,8 @@ Work top to bottom. Items marked **(Claude)** are code/config changes to ask for
   - `lightsupkochi.com`, `http://` and the old workers.dev address → 301 to `https://www.lightsupkochi.com` (src/worker.ts)
   - `api.lightsupkochi.com` → the `lightsupkochi-api` worker (old workers.dev API address still answers)
   - updated `site`, API URL, allowed origins (CORS), the security policy (CSP) and the `site_url` setting
-- [ ] `media.lightsupkochi.com` → the `lightsupkochi-media` R2 bucket: R2 → lightsupkochi-media → Settings → Custom Domains → Connect. Then **(Claude)** switches image URLs to it and turns the r2.dev URL off.
+- [x] `media.lightsupkochi.com` → the `lightsupkochi-media` R2 bucket; site and API load photos from it.
+- [ ] R2 → lightsupkochi-media → Settings → **Public Development URL → Disable** (the old r2.dev address).
 - Edge caching of catalog pages now works (it only runs on the real domain).
 
 ## 2. Email (Resend)
