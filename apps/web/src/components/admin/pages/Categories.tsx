@@ -132,13 +132,30 @@ export default function Categories() {
 function CoverSizeInfo() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
   useEffect(() => {
     if (!open) return;
+    // place it under the button, kept inside the page content (never under the sidebar or off screen)
+    const place = () => {
+      const b = box.current?.querySelector('button')?.getBoundingClientRect();
+      if (!b) return;
+      const area = box.current?.closest('main')?.getBoundingClientRect();
+      const minL = Math.max(16, area?.left ?? 0), maxR = Math.min(innerWidth - 16, area?.right ?? innerWidth);
+      const width = Math.min(320, maxR - minL);
+      const left = Math.min(Math.max(b.left, minL), maxR - width);
+      setPos({ left, top: b.bottom + 8, width });
+    };
+    place();
+    addEventListener('resize', place);
+    addEventListener('scroll', place, true);
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+    return () => {
+      document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc);
+      removeEventListener('resize', place); removeEventListener('scroll', place, true);
+    };
   }, [open]);
   return (
     <div ref={box} className="relative">
@@ -146,8 +163,8 @@ function CoverSizeInfo() {
         <span className="grid place-items-center size-5 rounded-full border-[1.5px] border-current text-[11px] font-bold italic font-serif leading-none" aria-hidden="true">i</span>
         Cover photo size
       </button>
-      {open && (
-        <div id="cover-size-info" role="dialog" aria-label="Cover photo size" className="absolute right-0 top-full mt-2 z-30 w-[min(20rem,calc(100vw-2rem))] card p-4 shadow-xl text-sm">
+      {open && pos && (
+        <div id="cover-size-info" role="dialog" aria-label="Cover photo size" style={{ left: pos.left, top: pos.top, width: pos.width }} className="fixed z-50 card p-4 shadow-xl text-sm">
           <p className="font-bold">Best size: 1600 × 900 px</p>
           <p className="mt-1 text-dim">Landscape, 16:9. The card shows the photo in this shape on phones, tablets and desktops.</p>
           <div className="mt-3 aspect-video rounded-lg border-2 border-dashed border-line grid place-items-center text-xs text-dim">16 : 9</div>
