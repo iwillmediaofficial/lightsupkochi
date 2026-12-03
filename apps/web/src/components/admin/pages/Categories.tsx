@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, friendlyError } from '../../../lib/supabase';
 import { imageUrl } from '../../../lib/catalog';
@@ -89,7 +89,7 @@ export default function Categories() {
 
   return (
     <>
-      <PageHeader title="Categories" sub="Order here is the order on the website. Changing a slug changes the page address. Without a cover photo, the home page shows a product photo from the category." />
+      <PageHeader title="Categories" sub="Order here is the order on the website. Changing a slug changes the page address. Without a cover photo, the home page shows a product photo from the category." actions={<CoverSizeInfo />} />
       <form className="card p-4 mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <input className="input" placeholder="New category name, e.g. Drones" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="btn-primary shrink-0" disabled={add.isPending}>Add</button>
@@ -103,7 +103,7 @@ export default function Categories() {
                 <button className="text-xs text-dim hover:text-ink disabled:opacity-30" disabled={i === q.data!.length - 1} onClick={() => move(i, 1)} aria-label="Move down">▼</button>
               </span>
               <div className="flex items-center gap-2">
-                <label className={`relative block w-20 aspect-video rounded-lg overflow-hidden bg-soft border border-line cursor-pointer group ${busy === c.id ? 'opacity-50 pointer-events-none' : ''}`} title={c.image_key ? 'Change cover photo' : 'Upload cover photo'}>
+                <label className={`relative block w-20 aspect-video rounded-lg overflow-hidden bg-soft border border-line cursor-pointer group ${busy === c.id ? 'opacity-50 pointer-events-none' : ''}`} title={(c.image_key ? 'Change cover photo' : 'Upload cover photo') + ' (best 1600 × 900 px)'}>
                   {c.image_key
                     ? <img src={imageUrl({ key: c.image_key, url: null }, 400)!} alt="" className="size-full object-cover" />
                     : <span className="absolute inset-0 grid place-items-center text-[10px] leading-tight text-dim text-center px-1">{busy === c.id ? 'Uploading…' : '+ Cover'}</span>}
@@ -125,5 +125,39 @@ export default function Categories() {
         </ul>
       )}
     </>
+  );
+}
+
+/** "i" button: the best cover photo size. Opens on click or tap (works on phones); Esc or a click outside closes it. */
+function CoverSizeInfo() {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <button type="button" className="btn-outline btn-sm gap-2" aria-expanded={open} aria-controls="cover-size-info" onClick={() => setOpen((o) => !o)}>
+        <span className="grid place-items-center size-5 rounded-full border-[1.5px] border-current text-[11px] font-bold italic font-serif leading-none" aria-hidden="true">i</span>
+        Cover photo size
+      </button>
+      {open && (
+        <div id="cover-size-info" role="dialog" aria-label="Cover photo size" className="absolute right-0 top-full mt-2 z-30 w-[min(20rem,calc(100vw-2rem))] card p-4 shadow-xl text-sm">
+          <p className="font-bold">Best size: 1600 × 900 px</p>
+          <p className="mt-1 text-dim">Landscape, 16:9. The card shows the photo in this shape on phones, tablets and desktops.</p>
+          <div className="mt-3 aspect-video rounded-lg border-2 border-dashed border-line grid place-items-center text-xs text-dim">16 : 9</div>
+          <ul className="mt-3 space-y-1.5 text-dim list-disc pl-4">
+            <li>Smallest: <b className="text-ink">1200 × 675 px</b>. Smaller photos look soft on large screens.</li>
+            <li>Other shapes are cropped from the middle, so keep the gear in the centre.</li>
+            <li>JPG, PNG or WebP. Big files are fine: the site makes smaller versions for each screen.</li>
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
