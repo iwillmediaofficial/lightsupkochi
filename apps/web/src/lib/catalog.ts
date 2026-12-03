@@ -2,7 +2,7 @@ import { CONFIG } from './config';
 
 export type Img = { key: string | null; url: string | null; alt?: string | null } | null;
 
-export interface CatalogCategory { id: string; name: string; slug: string; icon: string | null; description: string | null }
+export interface CatalogCategory { id: string; name: string; slug: string; icon: string | null; description: string | null; img?: Img }
 export interface CatalogProduct {
   id: string; slug: string; name: string; category: string | null; brand: string | null; summary: string | null;
   day: number; hour: number; deposit: number; min_hours: number; tags: string[]; featured: boolean; img: Img; units: number;

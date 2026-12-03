@@ -2,12 +2,17 @@
 export const prerender = false;
 import Base from '../layouts/Base.astro';
 import ProductCard from '../components/catalog/ProductCard';
-import { getSnapshot, cachePublic } from '../lib/catalog';
+import { getSnapshot, cachePublic, imageUrl, imageSrcSet } from '../lib/catalog';
 const snapshot = await getSnapshot();
 cachePublic(Astro.response.headers);
 const counts: Record<string, number> = {};
 snapshot.products.forEach((p) => p.category && (counts[p.category] = (counts[p.category] ?? 0) + 1));
-const categories = snapshot.categories.map((c) => ({ name: c.name, slug: c.slug, blurb: c.description ?? '', count: counts[c.slug] ?? 0 }));
+// card photo: the uploaded cover, else the first (featured-first) product photo in the category
+const firstImg = (slug: string) => snapshot.products.find((p) => p.category === slug && p.img && (p.img.key || p.img.url))?.img ?? null;
+const categories = snapshot.categories.map((c) => {
+  const img = c.img ?? firstImg(c.slug);
+  return { name: c.name, slug: c.slug, blurb: c.description ?? '', count: counts[c.slug] ?? 0, src: imageUrl(img, 800), srcset: imageSrcSet(img) };
+});
 const catName = Object.fromEntries(snapshot.categories.map((c) => [c.slug, c.name]));
 const featured = snapshot.products.filter((p) => p.featured).slice(0, 8);
 const steps = [
@@ -42,12 +47,17 @@ const steps = [
   <section class="wrap mt-20">
     <p class="eyebrow">Categories</p>
     <h2 class="mt-3 text-4xl font-bold">What are you shooting?</h2>
-    <div class="mt-8 grid gap-4 grid-cols-2 lg:grid-cols-5">
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       {categories.map((c) => (
-        <a href={`/rent/${c.slug}`} class="card p-6 hover:border-ink transition-colors group">
-          <h3 class="text-xl font-bold">{c.name}</h3>
-          <p class="mt-2 text-sm text-dim">{c.blurb}</p>
-          <span class="mt-6 inline-block text-sm font-bold group-hover:text-brand-ink">{c.count} items →</span>
+        <a href={`/rent/${c.slug}`} class="card overflow-hidden flex flex-col hover:border-ink transition-colors group">
+          <div class="aspect-video overflow-hidden bg-soft">
+            {c.src && <img src={c.src} srcset={c.srcset} sizes="(min-width: 1024px) 20vw, (min-width: 640px) 50vw, 100vw" alt="" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />}
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <h3 class="text-xl font-bold">{c.name}</h3>
+            <p class="mt-2 text-sm text-dim">{c.blurb}</p>
+            <span class="mt-auto pt-5 inline-block text-sm font-bold group-hover:text-brand-ink">{c.count} items →</span>
+          </div>
         </a>
       ))}
     </div>

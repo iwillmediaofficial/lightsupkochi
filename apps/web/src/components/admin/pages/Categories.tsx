@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, friendlyError } from '../../../lib/supabase';
-import { slugify } from '../../../lib/images';
+import { imageUrl } from '../../../lib/catalog';
+import { api } from '../../../lib/api';
+import { productVariants, randomId, slugify, SIZES } from '../../../lib/images';
 import { PageHeader, Loading, ErrorBox, useToast } from '../ui';
 
-type Cat = { id: string; name: string; slug: string; description: string | null; sort_order: number; is_active: boolean; products: { count: number }[] };
+type Cat = { id: string; name: string; slug: string; description: string | null; sort_order: number; is_active: boolean; image_key: string | null; products: { count: number }[] };
 
 export default function Categories() {
   const qc = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
 
   const q = useQuery({
     queryKey: ['categories-admin'],
     queryFn: async () => {
-      const { data, error } = await supabase().from('categories').select('id, name, slug, description, sort_order, is_active, products(count)').order('sort_order').order('name');
+      const { data, error } = await supabase().from('categories').select('id, name, slug, description, sort_order, is_active, image_key, products(count)').order('sort_order').order('name');
       if (error) throw error;
       return data as unknown as Cat[];
     },
@@ -39,6 +42,34 @@ export default function Categories() {
     refresh();
   }
 
+  // cover photo: 400/800/1600 WebP in R2; saved straight away
+  async function uploadCover(c: Cat, file: File | undefined) {
+    if (!file) return;
+    setBusy(c.id);
+    try {
+      const v = await productVariants(file);
+      const base = `categories/${slugify(c.slug) || 'category'}/${randomId(12)}`;
+      for (const s of SIZES) await api(`/media/upload?base=${encodeURIComponent(base)}&size=${s}`, { method: 'POST', headers: { 'Content-Type': 'image/webp' }, body: v.blobs[s] });
+      const { error } = await supabase().from('categories').update({ image_key: base }).eq('id', c.id);
+      if (error) throw error;
+      if (c.image_key) api(`/media?base=${encodeURIComponent(c.image_key)}`, { method: 'DELETE' }).catch(() => null);
+      toast('Cover saved. The home page updates within 5 minutes.');
+    } catch (e) {
+      toast(friendlyError(e), false);
+    } finally {
+      setBusy(null);
+      refresh();
+    }
+  }
+  async function removeCover(c: Cat) {
+    if (!c.image_key || !confirm(`Remove the cover of “${c.name}”? The home page will use a product photo instead.`)) return;
+    const { error } = await supabase().from('categories').update({ image_key: null }).eq('id', c.id);
+    if (error) return toast(friendlyError(error), false);
+    api(`/media?base=${encodeURIComponent(c.image_key)}`, { method: 'DELETE' }).catch(() => null);
+    toast('Cover removed');
+    refresh();
+  }
+
   async function move(i: number, dir: -1 | 1) {
     const arr = [...(q.data ?? [])];
     const j = i + dir;
@@ -58,7 +89,7 @@ export default function Categories() {
 
   return (
     <>
-      <PageHeader title="Categories" sub="Order here is the order on the website. Changing a slug changes the page address." />
+      <PageHeader title="Categories" sub="Order here is the order on the website. Changing a slug changes the page address. Without a cover photo, the home page shows a product photo from the category." />
       <form className="card p-4 mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <input className="input" placeholder="New category name, e.g. Drones" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="btn-primary shrink-0" disabled={add.isPending}>Add</button>
@@ -66,11 +97,21 @@ export default function Categories() {
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : (
         <ul className="card divide-y divide-line">
           {q.data!.map((c, i) => (
-            <li key={c.id} className="p-4 grid gap-3 md:grid-cols-[auto_1fr_1fr_2fr_auto] items-center">
+            <li key={c.id} className="p-4 grid gap-3 md:grid-cols-[auto_auto_1fr_1fr_2fr_auto] items-center">
               <span className="flex flex-col">
                 <button className="text-xs text-dim hover:text-ink disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">▲</button>
                 <button className="text-xs text-dim hover:text-ink disabled:opacity-30" disabled={i === q.data!.length - 1} onClick={() => move(i, 1)} aria-label="Move down">▼</button>
               </span>
+              <div className="flex items-center gap-2">
+                <label className={`relative block w-20 aspect-video rounded-lg overflow-hidden bg-soft border border-line cursor-pointer group ${busy === c.id ? 'opacity-50 pointer-events-none' : ''}`} title={c.image_key ? 'Change cover photo' : 'Upload cover photo'}>
+                  {c.image_key
+                    ? <img src={imageUrl({ key: c.image_key, url: null }, 400)!} alt="" className="size-full object-cover" />
+                    : <span className="absolute inset-0 grid place-items-center text-[10px] leading-tight text-dim text-center px-1">{busy === c.id ? 'Uploading…' : '+ Cover'}</span>}
+                  {c.image_key && <span className="absolute inset-0 grid place-items-center bg-black/50 text-[10px] font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity">{busy === c.id ? 'Uploading…' : 'Change'}</span>}
+                  <input type="file" accept="image/*" className="sr-only" aria-label={`Cover photo for ${c.name}`} onChange={(e) => { uploadCover(c, e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+                {c.image_key && <button className="text-xs text-dim hover:text-bad" onClick={() => removeCover(c)} aria-label={`Remove cover of ${c.name}`}>✕</button>}
+              </div>
               <input className="input h-10" defaultValue={c.name} aria-label="Name" onBlur={(e) => e.target.value.trim() !== c.name && update(c, { name: e.target.value.trim() })} />
               <input className="input h-10 font-mono text-sm" defaultValue={c.slug} aria-label="Slug" onBlur={(e) => slugify(e.target.value) !== c.slug && update(c, { slug: slugify(e.target.value) })} />
               <input className="input h-10" defaultValue={c.description ?? ''} placeholder="Short description" aria-label="Description" onBlur={(e) => e.target.value !== (c.description ?? '') && update(c, { description: e.target.value || null })} />
