@@ -170,7 +170,7 @@ app.delete('/kyc/file', requireRole('owner'), async (c) => {
 app.post('/media/upload', requireRole('manager'), async (c) => {
   const base = c.req.query('base') ?? '';
   const size = c.req.query('size') ?? '';
-  if (!/^(products|kits)\/[a-z0-9-]{1,80}\/[a-z0-9-]{8,40}$/.test(base)) return c.json({ error: 'Bad base key' }, 400);
+  if (!/^(products|kits|categories)\/[a-z0-9-]{1,80}\/[a-z0-9-]{8,40}$/.test(base)) return c.json({ error: 'Bad base key' }, 400);
   if (!['400', '800', '1600'].includes(size)) return c.json({ error: 'size must be 400, 800 or 1600' }, 400);
   const body = await readBody(c, MAX_MEDIA_BYTES);
   if (body instanceof Response) return body;
@@ -185,7 +185,7 @@ app.post('/media/upload', requireRole('manager'), async (c) => {
 
 app.delete('/media', requireRole('manager'), async (c) => {
   const base = c.req.query('base') ?? '';
-  if (!/^(products|kits)\/[a-z0-9-]{1,80}\/[a-z0-9-]{8,40}$/.test(base)) return c.json({ error: 'Bad base key' }, 400);
+  if (!/^(products|kits|categories)\/[a-z0-9-]{1,80}\/[a-z0-9-]{8,40}$/.test(base)) return c.json({ error: 'Bad base key' }, 400);
   await c.env.MEDIA.delete(['400', '800', '1600'].map((s) => `${base}-${s}.webp`));
   return c.json({ ok: true });
 });
