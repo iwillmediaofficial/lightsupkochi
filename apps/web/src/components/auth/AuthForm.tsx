@@ -146,8 +146,8 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
           logo_alignment: 'center',
           width: Math.min(400, el.parentElement?.clientWidth || 320),
         });
-        // One Tap on the log-in page only
-        if (mode === 'login') g.prompt();
+        // One Tap on the log-in and sign-up pages (Google words it 'Sign up with Google' on sign-up)
+        g.prompt();
         // Google draws its button in a frame: drop the placeholder once that frame has loaded
         const frame = el.querySelector('iframe');
         await new Promise<void>((done) => {
