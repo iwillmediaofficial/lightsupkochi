@@ -11,15 +11,21 @@ declare global {
 let gsiLoad: Promise<void> | null = null;
 function loadGsi(): Promise<void> {
   gsiLoad ??= new Promise<void>((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => {
+    if (window.google?.accounts?.id) return resolve();
+    // login.astro and signup.astro start this download early (#gsi-client); reuse it if it is there
+    let s = document.getElementById('gsi-client') as HTMLScriptElement | null;
+    if (!s) {
+      s = document.createElement('script');
+      s.id = 'gsi-client';
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    s.addEventListener('load', () => resolve());
+    s.addEventListener('error', () => {
       gsiLoad = null;
       reject(new Error('Google sign-in could not load'));
-    };
-    document.head.appendChild(s);
+    });
   });
   return gsiLoad;
 }
@@ -80,10 +86,21 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
 
   // Google's button: it hands back a signed ID token, which Supabase checks (with the nonce) and signs in.
   const gBtn = useRef<HTMLDivElement>(null);
-  const [gsi, setGsi] = useState(false);
+  // 'loading': a placeholder the size of Google's button; 'ready': Google's button; 'failed': our redirect button
+  const [gsi, setGsi] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const gsiState = useRef(gsi);
+  gsiState.current = gsi;
   useEffect(() => {
-    if (mode === 'forgot' || fromOAuth || !CONFIG.googleClientId) return;
+    if (mode === 'forgot') return;
+    if (fromOAuth || !CONFIG.googleClientId) {
+      setGsi('failed');
+      return;
+    }
     let alive = true;
+    // if Google's button is not there in 3 s, show ours (and keep it, so nothing swaps later)
+    const giveUp = setTimeout(() => {
+      if (alive && gsiState.current === 'loading') setGsi('failed');
+    }, 3000);
     (async () => {
       try {
         await loadGsi();
@@ -91,7 +108,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
         const hashed = await sha256Hex(nonce);
         const el = gBtn.current;
         const g = window.google?.accounts?.id;
-        if (!alive || !el || !g) return;
+        if (!alive || !el || !g || gsiState.current === 'failed') return;
         g.initialize({
           client_id: CONFIG.googleClientId,
           nonce: hashed,
@@ -120,13 +137,21 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
           logo_alignment: 'center',
           width: Math.min(400, el.parentElement?.clientWidth || 320),
         });
-        setGsi(true);
+        // Google draws its button in a frame: drop the placeholder once that frame has loaded
+        const frame = el.querySelector('iframe');
+        await new Promise<void>((done) => {
+          if (!frame) return done();
+          frame.addEventListener('load', () => done(), { once: true });
+          setTimeout(done, 1500);
+        });
+        if (alive && gsiState.current === 'loading') setGsi('ready');
       } catch {
-        // keep the redirect button
+        if (alive) setGsi('failed');
       }
     })();
     return () => {
       alive = false;
+      clearTimeout(giveUp);
     };
   }, [mode]);
 
@@ -211,13 +236,19 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
 
       {mode !== 'forgot' && (
         <>
-          <div ref={gBtn} className={gsi && !oauthBusy ? 'mt-8 flex justify-center min-h-11' : 'hidden'} />
-          {gsi && oauthBusy && <p role="status" className="mt-8 h-11 flex items-center justify-center text-sm font-semibold text-dim">Signing in…</p>}
+          <div className={gsi === 'failed' || oauthBusy ? 'hidden' : 'relative mt-8 h-10'}>
+            <div ref={gBtn} className={`flex justify-center h-10 transition-opacity duration-200 ${gsi === 'ready' ? '' : 'opacity-0'}`} />
+            {gsi === 'loading' && (
+              // same size, colour and corners as Google's outline button, so it appears in place
+              <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[400px] rounded-[4px] border border-[#dadce0] bg-white" />
+            )}
+          </div>
+          {gsi !== 'failed' && oauthBusy && <p role="status" className="mt-8 h-10 flex items-center justify-center text-sm font-semibold text-dim">Signing in…</p>}
           <button
             type="button"
             onClick={google}
             disabled={oauthBusy || busy}
-            className={`${gsi ? 'hidden' : 'flex'} mt-8 w-full h-12 rounded-xl border border-line bg-white text-[#1f1f1f] font-semibold text-[15px] items-center justify-center gap-3 hover:bg-[#f2f3f3] disabled:opacity-60`}
+            className={`${gsi === 'failed' ? 'flex' : 'hidden'} mt-8 w-full h-12 rounded-xl border border-line bg-white text-[#1f1f1f] font-semibold text-[15px] items-center justify-center gap-3 hover:bg-[#f2f3f3] disabled:opacity-60`}
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />

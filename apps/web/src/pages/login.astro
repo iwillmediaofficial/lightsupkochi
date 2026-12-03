@@ -2,4 +2,10 @@
 import AuthLayout from '../layouts/AuthLayout.astro';
 import AuthForm from '../components/auth/AuthForm';
 ---
-<AuthLayout title="Log in"><AuthForm client:load initialMode="login" /></AuthLayout>
+<AuthLayout title="Log in">
+  <script is:inline>
+    // start downloading Google's sign-in script before the form loads (AuthForm reuses this tag)
+    (() => { const s = document.createElement('script'); s.id = 'gsi-client'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.appendChild(s); })();
+  </script>
+  <AuthForm client:load initialMode="login" />
+</AuthLayout>
