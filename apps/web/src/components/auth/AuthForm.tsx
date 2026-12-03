@@ -132,7 +132,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
           type: 'standard',
           theme: 'outline',
           size: 'large',
-          shape: 'rectangular',
+          shape: 'pill',
           text: mode === 'signup' ? 'signup_with' : 'continue_with',
           logo_alignment: 'center',
           width: Math.min(400, el.parentElement?.clientWidth || 320),
@@ -240,7 +240,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
             <div ref={gBtn} className={`flex justify-center h-10 transition-opacity duration-200 ${gsi === 'ready' ? '' : 'opacity-0'}`} />
             {gsi === 'loading' && (
               // same size, colour and corners as Google's outline button, so it appears in place
-              <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[400px] rounded-[4px] border border-[#dadce0] bg-white" />
+              <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[400px] rounded-full border border-[#dadce0] bg-white" />
             )}
           </div>
           {gsi !== 'failed' && oauthBusy && <p role="status" className="mt-8 h-10 flex items-center justify-center text-sm font-semibold text-dim">Signing in…</p>}
@@ -248,7 +248,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
             type="button"
             onClick={google}
             disabled={oauthBusy || busy}
-            className={`${gsi === 'failed' ? 'flex' : 'hidden'} mt-8 w-full h-12 rounded-xl border border-line bg-white text-[#1f1f1f] font-semibold text-[15px] items-center justify-center gap-3 hover:bg-[#f2f3f3] disabled:opacity-60`}
+            className={`${gsi === 'failed' ? 'flex' : 'hidden'} mt-8 w-full h-12 rounded-full border border-line bg-white text-[#1f1f1f] font-semibold text-[15px] items-center justify-center gap-3 hover:bg-[#f2f3f3] disabled:opacity-60`}
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
