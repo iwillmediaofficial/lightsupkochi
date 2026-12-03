@@ -3,6 +3,7 @@ import { supabase, friendlyError } from '../../lib/supabase';
 import { inr } from '../../lib/catalog';
 import { fmtWhen } from '../../lib/cart';
 import ExtendBooking from './ExtendBooking';
+import { BookingsSkeleton } from '../Skeleton';
 
 type Item = { id: string; qty: number; line_total: number; due_at: string; status: string; parent_item_id: string | null; product: { name: string; slug: string } | null; kit: { name: string; slug: string } | null };
 type Booking = {
@@ -52,7 +53,7 @@ export default function MyBookings() {
   }
 
   if (err) return <p className="text-bad text-sm">{err}</p>;
-  if (!rows) return <p className="text-dim text-sm">Loading bookings…</p>;
+  if (!rows) return <BookingsSkeleton />;
   if (!rows.length)
     return (
       <div className="card p-8 text-center">

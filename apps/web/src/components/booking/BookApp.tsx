@@ -3,6 +3,7 @@ import { supabase, friendlyError } from '../../lib/supabase';
 import { imageUrl, inr } from '../../lib/catalog';
 import { readCart, writeCart, clearCart, onCartChange, toLocalInput, defaultStart, fmtWhen, fmtDuration, type Cart } from '../../lib/cart';
 import IdUpload from '../account/IdUpload';
+import { CheckoutSkeleton } from '../Skeleton';
 
 type Line = {
   type: 'product' | 'kit'; id: string; name: string; slug: string; qty: number; hours: number; day: number; hour: number;
@@ -285,14 +286,14 @@ export default function BookApp() {
 
           {/* checkout steps */}
           <section className="card p-6">
-            {session === null ? <p className="text-sm text-dim">Loading…</p> : !session ? (
+            {session === null ? <CheckoutSkeleton bare /> : !session ? (
               <>
                 <h2 className="font-bold text-lg">Almost there</h2>
                 <p className="mt-2 text-sm text-dim">Log in or create an account to send this booking. Your items stay saved.</p>
                 <a href={`/login?next=${encodeURIComponent('/book')}`} className="btn-primary w-full mt-4 h-12">Log in to book</a>
                 <a href={`/signup?next=${encodeURIComponent('/book')}`} className="btn-outline w-full mt-2">Create account</a>
               </>
-            ) : !profile || !needs ? <p className="text-sm text-dim">Loading your details…</p> : profile.is_blacklisted ? (
+            ) : !profile || !needs ? <CheckoutSkeleton bare /> : profile.is_blacklisted ? (
               <p className="text-sm text-bad">Your account cannot place online bookings. Please contact the shop.</p>
             ) : (
               <div className="space-y-5">

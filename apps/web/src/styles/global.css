@@ -112,3 +112,17 @@
 @layer base {
   textarea.input { height: auto; padding-top: 0.625rem; padding-bottom: 0.625rem; }
 }
+
+/* Skeleton loading: a soft block with a slow light sweep (no sweep with reduce motion) */
+@keyframes skel-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@utility skel {
+  @apply block rounded-lg bg-soft relative overflow-hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 55%, transparent), transparent);
+    animation: skel-sweep 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) { &::after { animation: none; display: none; } }
+}

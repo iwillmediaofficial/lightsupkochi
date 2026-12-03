@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { supabase, fetchMe, atLeast, markGoogleSignedOut, type AppRole, type Me } from '../../lib/supabase';
-import { ToastProvider, Loading } from './ui';
+import { ToastProvider } from './ui';
 import Dashboard from './pages/Dashboard';
 import Staff from './pages/Staff';
 import Settings from './pages/Settings';
@@ -18,6 +18,7 @@ import Calendar from './pages/Calendar';
 import Extensions from './pages/Extensions';
 import Reports from './pages/Reports';
 import LiveAlerts, { useNavCounts, DesktopAlertsButton } from './LiveAlerts';
+import { AdminShellSkeleton } from '../Skeleton';
 
 /**
  * Admin single-page app. Served as ONE static file (/admin) with hash routes
@@ -82,7 +83,7 @@ export default function AdminApp() {
     };
   }, []);
 
-  if (me === undefined) return <div className="min-h-dvh grid place-items-center"><Loading label="Checking access…" /></div>;
+  if (me === undefined) return <AdminShellSkeleton />;
   if (!me || !me.is_active || !atLeast(me.role, 'staff'))
     return (
       <div className="min-h-dvh grid place-items-center p-6 text-center">

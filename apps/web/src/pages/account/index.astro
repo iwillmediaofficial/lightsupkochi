@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AccountApp from '../../components/account/AccountApp';
+import { AccountSkeleton } from '../../components/Skeleton';
 ---
-<Base title="My account" noindex><AccountApp client:only="react" /></Base>
+<Base title="My account" noindex><AccountApp client:only="react"><AccountSkeleton slot="fallback" /></AccountApp></Base>

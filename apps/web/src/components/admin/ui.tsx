@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { ListSkeleton } from '../Skeleton';
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
@@ -16,13 +17,9 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="card p-10 text-center text-dim text-sm">{children}</div>;
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
-  return (
-    <div className="flex items-center gap-3 text-dim text-sm py-10 justify-center">
-      <span className="size-4 rounded-full border-2 border-line border-t-ink animate-spin" />
-      {label}
-    </div>
-  );
+/** skeleton rows in place of a spinner (see components/Skeleton.tsx) */
+export function Loading({ label = 'Loading…', rows = 5 }: { label?: string; rows?: number }) {
+  return <ListSkeleton rows={rows} label={label} />;
 }
 
 export function ErrorBox({ error }: { error: unknown }) {

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, fetchMe, friendlyError, atLeast, markGoogleSignedOut, type Me } from '../../lib/supabase';
 import MyBookings from './MyBookings';
 import IdUpload from './IdUpload';
+import { AccountSkeleton } from '../Skeleton';
 
 interface Profile {
   full_name: string | null;
@@ -93,7 +94,7 @@ export default function AccountApp() {
     location.replace('/');
   }
 
-  if (loading) return <div className="wrap py-16 text-dim">Loading your account…</div>;
+  if (loading) return <AccountSkeleton />;
   if (!me || !p) return <div className="wrap py-16 text-bad">{msg?.text ?? 'Could not load your account.'}</div>;
 
   const id = ID_COPY[p.id_status];
