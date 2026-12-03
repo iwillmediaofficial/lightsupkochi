@@ -1,0 +1,164 @@
+---
+/**
+ * Phone-only theme switch: a brass pendant lamp hanging under the header with a straight pull cord.
+ * Pull the walnut handle down about 30px (or tap it, or press Enter/Space) to switch light and dark.
+ * The cord swings very slightly on its own; with "reduce motion" on, it hangs still.
+ * Desktop keeps the header button (#themeBtn).
+ */
+---
+<div class="lamp-warm sm:hidden" aria-hidden="true"></div>
+<svg id="lampSwitch" class="lamp-sw sm:hidden" viewBox="0 0 90 200" role="switch" tabindex="0" aria-checked="false" aria-label="Dark mode. Pull the lamp cord to switch">
+  <defs>
+    <linearGradient id="lampBrass" x1="0" x2="1"><stop offset="0" stop-color="#6b4a14" /><stop offset=".3" stop-color="#c99a3e" /><stop offset=".45" stop-color="#f6dc93" /><stop offset=".62" stop-color="#b8862f" /><stop offset="1" stop-color="#5a3d10" /></linearGradient>
+    <linearGradient id="lampDome" x1="0" x2="1"><stop offset="0" stop-color="#0c0c0c" /><stop offset=".28" stop-color="#2b2b2b" /><stop offset=".4" stop-color="#5e5e5e" /><stop offset=".52" stop-color="#252525" /><stop offset="1" stop-color="#080808" /></linearGradient>
+    <radialGradient id="lampBulb" cx=".5" cy=".25" r=".8"><stop offset="0" stop-color="#fffdf2" /><stop offset=".5" stop-color="#ffe9b0" /><stop offset="1" stop-color="#f2c56a" /></radialGradient>
+    <radialGradient id="lampHalo" cx=".5" cy=".3" r=".5"><stop offset="0" stop-color="#ffe2a6" stop-opacity=".7" /><stop offset="1" stop-color="#ffe2a6" stop-opacity="0" /></radialGradient>
+    <radialGradient id="lampWood" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#a5603a" /><stop offset=".45" stop-color="#6e3519" /><stop offset="1" stop-color="#3a1a0a" /></radialGradient>
+    <filter id="lampShadow" x="-60%" y="-30%" width="220%" height="180%"><feDropShadow dx="3" dy="4" stdDeviation="2.6" flood-color="#2a1a05" flood-opacity=".3" /></filter>
+  </defs>
+  <ellipse class="lamp-on" cx="45" cy="44" rx="34" ry="20" fill="url(#lampHalo)" />
+  <g filter="url(#lampShadow)">
+    <rect x="35" y="0" width="20" height="3.5" rx="1.5" fill="url(#lampBrass)" />
+    <rect x="43" y="3" width="4" height="14" fill="url(#lampBrass)" />
+    <rect x="40.5" y="15" width="9" height="5" rx="1.5" fill="url(#lampBrass)" />
+    <path d="M41 20 C29 21 22 28 21 40 L69 40 C68 28 61 21 49 20 Z" fill="url(#lampDome)" />
+    <path d="M30 25 C27 29 25.5 33 25 37" stroke="#fff" stroke-opacity=".18" stroke-width="1.4" fill="none" stroke-linecap="round" />
+    <rect x="19.5" y="38.6" width="51" height="3.2" rx="1.6" fill="url(#lampBrass)" />
+  </g>
+  <ellipse cx="45" cy="42.2" rx="11" ry="6" fill="#6d6a62" />
+  <ellipse class="lamp-on" cx="45" cy="42.2" rx="11" ry="6" fill="url(#lampBulb)" />
+  <g data-cord>
+    <path fill="none" stroke="#5a3d10" stroke-width="3.6" stroke-linecap="round" />
+    <path fill="none" stroke="#c99a3e" stroke-width="2.6" stroke-linecap="round" />
+    <path fill="none" stroke="#6b4a14" stroke-width="2.6" stroke-dasharray="1.1 1.7" />
+    <path fill="none" stroke="#f6dc93" stroke-width=".6" stroke-opacity=".8" stroke-dasharray="1.1 1.7" stroke-dashoffset="1.4" />
+  </g>
+  <rect x="62" y="40" width="6" height="3" rx="1" fill="url(#lampBrass)" />
+  <g data-handle filter="url(#lampShadow)">
+    <rect x="-2.6" y="-2" width="5.2" height="5" rx="1" fill="url(#lampBrass)" />
+    <path class="lamp-wood" d="M0 3 C4.5 3 7 9 7.4 15 C7.8 21 5 25 0 25 C-5 25 -7.8 21 -7.4 15 C-7 9 -4.5 3 0 3 Z" fill="url(#lampWood)" />
+    <path d="M-3.5 7 C-5 11 -5.2 16 -4 20" stroke="#fff" stroke-opacity=".22" stroke-width="1.2" fill="none" stroke-linecap="round" />
+    <path d="M1.5 6 C3 12 3 18 1.5 23" stroke="#2a1006" stroke-opacity=".35" stroke-width=".6" fill="none" />
+  </g>
+  <circle data-hit cx="65" cy="122" r="22" fill="transparent" />
+</svg>
+
+<style is:global>
+  .lamp-sw { position: absolute; right: 10px; top: 100%; width: 90px; height: 200px; margin-top: -1px; overflow: visible; pointer-events: none; outline: none; -webkit-tap-highlight-color: transparent; }
+  .lamp-sw [data-hit] { pointer-events: all; cursor: grab; touch-action: none; }
+  .lamp-sw:focus-visible .lamp-wood { stroke: var(--color-brand); stroke-width: 1.2; }
+  .lamp-on { transition: opacity .45s ease; }
+  .dark .lamp-on { opacity: 0; }
+  .lamp-warm { position: absolute; left: 0; right: 0; top: 100%; height: 340px; pointer-events: none; background: radial-gradient(170px 200px at calc(100% - 55px) 40px, rgba(255, 214, 150, .4), rgba(255, 214, 150, .12) 55%, transparent 78%); transition: opacity .45s ease; }
+  .dark .lamp-warm { opacity: 0; }
+  @media (min-width: 640px) { .lamp-sw, .lamp-warm { display: none; } }
+</style>
+
+<script>
+  const sw = document.getElementById('lampSwitch') as SVGSVGElement | null;
+  if (sw) {
+    const root = document.documentElement;
+    const cords = [...sw.querySelectorAll<SVGPathElement>('[data-cord] path')];
+    const handle = sw.querySelector<SVGGElement>('[data-handle]')!;
+    const hit = sw.querySelector<SVGCircleElement>('[data-hit]')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const PX = 65, PY = 42, REST = 68, THR = 30, MAXD = 46;
+    let ext = 0, ev = 0, th = 0, om = 0, t = 0, last = 0, raf = 0;
+    let drag: { x: number; y: number; h: [number, number][]; auto?: boolean } | null = null;
+    let fired = false;
+
+    const sync = () => sw.setAttribute('aria-checked', String(root.classList.contains('dark')));
+    sync();
+
+    function flip() {
+      const dark = root.classList.toggle('dark');
+      try { localStorage.setItem('luk-theme', dark ? 'dark' : 'light'); } catch {}
+      sync();
+      navigator.vibrate?.(8);
+    }
+    const resist = (raw: number) => MAXD * (1 - Math.exp(-Math.max(0, raw) / 42));
+
+    function render() {
+      const L = REST + ext, ex = PX + Math.sin(th) * L, ey = PY + Math.cos(th) * L;
+      const d = `M${PX} ${PY} L${ex.toFixed(2)} ${ey.toFixed(2)}`;
+      for (const p of cords) p.setAttribute('d', d);
+      handle.setAttribute('transform', `translate(${ex.toFixed(2)} ${ey.toFixed(2)}) rotate(${(-th * 57.3).toFixed(2)})`);
+      hit.setAttribute('cx', ex.toFixed(1));
+      hit.setAttribute('cy', (ey + 12).toFixed(1));
+    }
+
+    function frame(now: number) {
+      const dt = Math.min(0.03, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      t += dt;
+      if (!drag) {
+        ev += (-240 * ext - 18 * ev) * dt;
+        ext += ev * dt;
+        if (Math.abs(ext) < 0.02 && Math.abs(ev) < 0.05) { ext = 0; ev = 0; }
+        const idle = still.matches ? 0 : 0.014 * Math.sin(t * 1.35) + 0.007 * Math.sin(t * 0.57 + 1);
+        om += (-11 * (th - idle) - 1.2 * om) * dt;
+        th += om * dt;
+      }
+      render();
+      // with reduce motion on, stop once everything has settled
+      const settled = still.matches && !drag && ext === 0 && Math.abs(th) < 0.0005 && Math.abs(om) < 0.0005;
+      raf = settled || document.hidden ? 0 : requestAnimationFrame(frame);
+    }
+    const wake = () => { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+    document.addEventListener('visibilitychange', wake);
+    wake();
+
+    hit.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY, h: [] };
+      fired = false;
+      hit.setPointerCapture(e.pointerId);
+      ev = 0; om = 0;
+      wake();
+    });
+    hit.addEventListener('pointermove', (e) => {
+      if (!drag || drag.auto) return;
+      const dy = e.clientY - drag.y, dx = e.clientX - drag.x;
+      ext = resist(dy);
+      th = Math.max(-0.22, Math.min(0.22, Math.atan2(dx * 0.55, REST + ext + 30)));
+      drag.h.push([performance.now(), th]);
+      if (drag.h.length > 5) drag.h.shift();
+      if (!fired && dy >= THR) { fired = true; flip(); }
+      if (fired && dy < THR * 0.4) fired = false;
+    });
+    function release() {
+      if (!drag || drag.auto) return;
+      const h = drag.h;
+      const moved = h.length > 0 && (ext > 3 || Math.abs(th) > 0.02);
+      if (h.length > 1) {
+        const [a, b] = [h[0], h[h.length - 1]];
+        const s = (b[0] - a[0]) / 1000;
+        if (s > 0) om = Math.max(-2.2, Math.min(2.2, (b[1] - a[1]) / s));
+      }
+      drag = null;
+      if (!moved) tug();
+      else { ev = 0; om += (Math.random() - 0.5) * 0.25; }
+    }
+    hit.addEventListener('pointerup', release);
+    hit.addEventListener('pointercancel', release);
+
+    // a tap or the keyboard: a short automatic pull
+    function tug() {
+      let k = 0;
+      const target = resist(THR + 14);
+      drag = { x: 0, y: 0, h: [], auto: true };
+      wake();
+      const step = () => {
+        k += 1;
+        ext = target * Math.min(1, k / 7);
+        if (k < 7) requestAnimationFrame(step);
+        else { flip(); drag = null; ev = 0; om += (Math.random() < 0.5 ? -1 : 1) * 0.35; wake(); }
+      };
+      requestAnimationFrame(step);
+    }
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!drag) tug(); }
+    });
+    // the desktop button changes the same class: keep the switch state in step
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+  }
+</script>

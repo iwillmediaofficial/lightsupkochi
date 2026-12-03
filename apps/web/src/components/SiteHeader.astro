@@ -1,6 +1,7 @@
 ---
 import AuthNav from './auth/AuthNav';
 import CartButton from './catalog/CartButton';
+import LampSwitch from './LampSwitch.astro';
 const links = [
   { href: '/rent', label: 'Rent gear' },
   { href: '/kits', label: 'Kits' },
@@ -40,6 +41,7 @@ const path = Astro.url.pathname;
       {links.map((l) => <li><a href={l.href} class="block py-2.5">{l.label}</a></li>)}
     </ul>
   </div>
+  <LampSwitch />
 </header>
 <script>
   document.getElementById('themeBtn')?.addEventListener('click', () => {
