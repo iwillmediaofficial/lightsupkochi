@@ -3,6 +3,8 @@
  * Phone-only theme switch: a brass pendant lamp hanging under the header with a straight pull cord.
  * Pull the walnut handle down about 30px (or tap it, or press Enter/Space) to switch light and dark.
  * The cord swings very slightly on its own; with "reduce motion" on, it hangs still.
+ * On phones with motion sensors it hangs with gravity: tilt the phone and the cord leans, shake it and the cord swings.
+ * iPhone asks for "Motion & Orientation" access on the first touch of the lamp; without it the idle sway stays.
  * Desktop keeps the header button (#themeBtn).
  */
 ---
@@ -67,6 +69,46 @@
     let drag: { x: number; y: number; h: [number, number][]; auto?: boolean } | null = null;
     let fired = false;
 
+    // ---- phone tilt and shake (gravity) ----
+    const MAXT = 0.44; // about 25 degrees
+    let tilt = 0, tiltRaw = 0, sensing = false, asked = false;
+    function onOrient(e: DeviceOrientationEvent) {
+      if (e.beta == null || e.gamma == null) return;
+      sensing = true;
+      // only in portrait: the lamp is hidden on wide (landscape) screens anyway
+      if ((screen.orientation?.angle ?? 0) !== 0) { tiltRaw = 0; return; }
+      const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      // where "down" points on the screen: x to the right, y down the screen
+      const x = Math.cos(b) * Math.sin(g), y = Math.sin(b);
+      const m = Math.hypot(x, y);
+      // phone lying flat: gravity goes into the screen, so let the cord hang straight
+      const a = m < 0.05 ? 0 : Math.atan2(x, y) * Math.min(1, m / 0.4);
+      tiltRaw = Math.max(-MAXT, Math.min(MAXT, a));
+    }
+    function onMotion(e: DeviceMotionEvent) {
+      const ax = e.acceleration?.x;
+      if (ax == null || drag || (screen.orientation?.angle ?? 0) !== 0) return;
+      // a sideways jolt sets the cord swinging the other way (inertia)
+      if (Math.abs(ax) > 0.6) om = Math.max(-3, Math.min(3, om - ax * 0.05));
+    }
+    function startSensors() {
+      if (still.matches) return;
+      addEventListener('deviceorientation', onOrient);
+      addEventListener('devicemotion', onMotion);
+    }
+    // iPhone: permission must come from a tap
+    function askMotion() {
+      if (asked || still.matches) return;
+      asked = true;
+      const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+      const DME = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+      if (typeof DOE?.requestPermission !== 'function') return;
+      DOE.requestPermission().then((r) => { if (r === 'granted') startSensors(); }).catch(() => {});
+      DME?.requestPermission?.().catch(() => {});
+    }
+    const needsAsk = typeof (window.DeviceOrientationEvent as unknown as { requestPermission?: unknown } | undefined)?.requestPermission === 'function';
+    startSensors(); // Android: events flow at once. iPhone: nothing arrives until access is granted on a tap
+
     const sync = () => sw.setAttribute('aria-checked', String(root.classList.contains('dark')));
     sync();
 
@@ -95,13 +137,14 @@
         ev += (-240 * ext - 18 * ev) * dt;
         ext += ev * dt;
         if (Math.abs(ext) < 0.02 && Math.abs(ev) < 0.05) { ext = 0; ev = 0; }
+        tilt += (tiltRaw - tilt) * Math.min(1, dt * 8); // smooth the sensor
         const idle = still.matches ? 0 : 0.014 * Math.sin(t * 1.35) + 0.007 * Math.sin(t * 0.57 + 1);
-        om += (-11 * (th - idle) - 1.2 * om) * dt;
+        om += (-11 * (th - idle - tilt) - 1.2 * om) * dt;
         th += om * dt;
       }
       render();
       // with reduce motion on, stop once everything has settled
-      const settled = still.matches && !drag && ext === 0 && Math.abs(th) < 0.0005 && Math.abs(om) < 0.0005;
+      const settled = still.matches && !sensing && !drag && ext === 0 && Math.abs(th) < 0.0005 && Math.abs(om) < 0.0005;
       raf = settled || document.hidden ? 0 : requestAnimationFrame(frame);
     }
     const wake = () => { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
@@ -126,6 +169,7 @@
       if (fired && dy < THR * 0.4) fired = false;
     });
     function release() {
+      if (needsAsk) askMotion();
       if (!drag || drag.auto) return;
       const h = drag.h;
       const moved = h.length > 0 && (ext > 3 || Math.abs(th) > 0.02);
@@ -156,7 +200,7 @@
       requestAnimationFrame(step);
     }
     sw.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!drag) tug(); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (needsAsk) askMotion(); if (!drag) tug(); }
     });
     // the desktop button changes the same class: keep the switch state in step
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
