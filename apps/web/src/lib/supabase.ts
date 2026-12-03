@@ -57,3 +57,10 @@ export function friendlyError(e: unknown): string {
   if (/Failed to fetch|NetworkError/i.test(msg)) return 'Network problem. Check your connection and try again.';
   return msg;
 }
+
+/** Google One Tap signs a returning user in by itself; after a log-out it must wait for a tap instead. */
+export const NO_AUTO_KEY = 'luk-google-noauto';
+export function markGoogleSignedOut() {
+  try { localStorage.setItem(NO_AUTO_KEY, '1'); } catch {}
+  (window as { google?: any }).google?.accounts?.id?.disableAutoSelect?.();
+}

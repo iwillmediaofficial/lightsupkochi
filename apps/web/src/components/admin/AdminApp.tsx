@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { supabase, fetchMe, atLeast, type AppRole, type Me } from '../../lib/supabase';
+import { supabase, fetchMe, atLeast, markGoogleSignedOut, type AppRole, type Me } from '../../lib/supabase';
 import { ToastProvider, Loading } from './ui';
 import Dashboard from './pages/Dashboard';
 import Staff from './pages/Staff';
@@ -102,6 +102,7 @@ export default function AdminApp() {
   const sub = route.path && path.startsWith(route.path + '/') ? path.slice(route.path.length + 1) : '';
 
   async function logout() {
+    markGoogleSignedOut();
     await supabase().auth.signOut();
     localStorage.removeItem('luk-role');
     location.replace('/login');

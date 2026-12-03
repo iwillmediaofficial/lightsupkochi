@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Turnstile, { turnstileEnabled, type TurnstileHandle } from './Turnstile';
-import { supabase, fetchMe, friendlyError, atLeast } from '../../lib/supabase';
+import { supabase, fetchMe, friendlyError, atLeast, NO_AUTO_KEY } from '../../lib/supabase';
 import { CONFIG } from '../../lib/config';
 
 /* Google's own sign-in button (Google Identity Services). Google then names lightsupkochi.com on its
@@ -109,17 +109,25 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
         const el = gBtn.current;
         const g = window.google?.accounts?.id;
         if (!alive || !el || !g || gsiState.current === 'failed') return;
+        // after a log-out, One Tap still shows but waits for a tap (see markGoogleSignedOut)
+        let signedOut = false;
+        try { signedOut = localStorage.getItem(NO_AUTO_KEY) === '1'; } catch {}
         g.initialize({
           client_id: CONFIG.googleClientId,
           nonce: hashed,
           context: mode === 'signup' ? 'signup' : 'signin',
           ux_mode: 'popup',
+          // One Tap: a returning Google user is signed in without a click; others get a one-tap panel
+          auto_select: !signedOut,
+          use_fedcm_for_prompt: true,
+          cancel_on_tap_outside: true,
           callback: async ({ credential }: { credential: string }) => {
             setError(null);
             setOauthBusy(true);
             try {
               const { error } = await supabase().auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
               if (error) throw error;
+              try { localStorage.removeItem(NO_AUTO_KEY); } catch {}
               await afterLogin();
             } catch (err) {
               setError(friendlyError(err));
@@ -138,6 +146,8 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
           logo_alignment: 'center',
           width: Math.min(400, el.parentElement?.clientWidth || 320),
         });
+        // One Tap on the log-in page only
+        if (mode === 'login') g.prompt();
         // Google draws its button in a frame: drop the placeholder once that frame has loaded
         const frame = el.querySelector('iframe');
         await new Promise<void>((done) => {
@@ -153,6 +163,7 @@ export default function AuthForm({ initialMode = 'login' }: { initialMode?: Mode
     return () => {
       alive = false;
       clearTimeout(giveUp);
+      window.google?.accounts?.id?.cancel?.();
     };
   }, [mode]);
 

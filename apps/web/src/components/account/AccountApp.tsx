@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { supabase, fetchMe, friendlyError, atLeast, type Me } from '../../lib/supabase';
+import { supabase, fetchMe, friendlyError, atLeast, markGoogleSignedOut, type Me } from '../../lib/supabase';
 import MyBookings from './MyBookings';
 import IdUpload from './IdUpload';
 
@@ -87,6 +87,7 @@ export default function AccountApp() {
   }
 
   async function logout() {
+    markGoogleSignedOut();
     await supabase().auth.signOut();
     localStorage.removeItem('luk-role');
     location.replace('/');
