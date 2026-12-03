@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, friendlyError } from '../../../lib/supabase';
 import { imageUrl } from '../../../lib/catalog';
 import { api } from '../../../lib/api';
 import { productVariants, randomId, slugify, SIZES } from '../../../lib/images';
-import { PageHeader, Loading, ErrorBox, useToast } from '../ui';
+import { PageHeader, Loading, ErrorBox, useToast, ImageSizeInfo } from '../ui';
 
 type Cat = { id: string; name: string; slug: string; description: string | null; sort_order: number; is_active: boolean; image_key: string | null; products: { count: number }[] };
 
@@ -89,7 +89,7 @@ export default function Categories() {
 
   return (
     <>
-      <PageHeader title="Categories" sub="Order here is the order on the website. Changing a slug changes the page address. Without a cover photo, the home page shows a product photo from the category." actions={<CoverSizeInfo />} />
+      <PageHeader title="Categories" sub="Order here is the order on the website. Changing a slug changes the page address. Without a cover photo, the home page shows a product photo from the category." actions={<ImageSizeInfo label="Cover photo size" best="1600 × 900" min="1200 × 675" ratio="16 : 9" aspect="aspect-video" shape="Landscape, 16:9. The card shows the photo in this shape on phones, tablets and desktops." />} />
       <form className="card p-4 mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <input className="input" placeholder="New category name, e.g. Drones" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="btn-primary shrink-0" disabled={add.isPending}>Add</button>
@@ -128,53 +128,3 @@ export default function Categories() {
   );
 }
 
-/** "i" button: the best cover photo size. Opens on click or tap (works on phones); Esc or a click outside closes it. */
-function CoverSizeInfo() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    // place it under the button, kept inside the page content (never under the sidebar or off screen)
-    const place = () => {
-      const b = box.current?.querySelector('button')?.getBoundingClientRect();
-      if (!b) return;
-      const area = box.current?.closest('main')?.getBoundingClientRect();
-      const minL = Math.max(16, area?.left ?? 0), maxR = Math.min(innerWidth - 16, area?.right ?? innerWidth);
-      const width = Math.min(320, maxR - minL);
-      const left = Math.min(Math.max(b.left, minL), maxR - width);
-      setPos({ left, top: b.bottom + 8, width });
-    };
-    place();
-    addEventListener('resize', place);
-    addEventListener('scroll', place, true);
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc);
-      removeEventListener('resize', place); removeEventListener('scroll', place, true);
-    };
-  }, [open]);
-  return (
-    <div ref={box} className="relative">
-      <button type="button" className="btn-outline btn-sm gap-2" aria-expanded={open} aria-controls="cover-size-info" onClick={() => setOpen((o) => !o)}>
-        <span className="grid place-items-center size-5 rounded-full border-[1.5px] border-current text-[11px] font-bold italic font-serif leading-none" aria-hidden="true">i</span>
-        Cover photo size
-      </button>
-      {open && pos && (
-        <div id="cover-size-info" role="dialog" aria-label="Cover photo size" style={{ left: pos.left, top: pos.top, width: pos.width }} className="fixed z-50 card p-4 shadow-xl text-sm">
-          <p className="font-bold">Best size: 1600 × 900 px</p>
-          <p className="mt-1 text-dim">Landscape, 16:9. The card shows the photo in this shape on phones, tablets and desktops.</p>
-          <div className="mt-3 aspect-video rounded-lg border-2 border-dashed border-line grid place-items-center text-xs text-dim">16 : 9</div>
-          <ul className="mt-3 space-y-1.5 text-dim list-disc pl-4">
-            <li>Smallest: <b className="text-ink">1200 × 675 px</b>. Smaller photos look soft on large screens.</li>
-            <li>Other shapes are cropped from the middle, so keep the gear in the centre.</li>
-            <li>JPG, PNG or WebP. Big files are fine: the site makes smaller versions for each screen.</li>
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}

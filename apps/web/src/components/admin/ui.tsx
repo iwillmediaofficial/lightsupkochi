@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ListSkeleton } from '../Skeleton';
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
@@ -100,3 +100,56 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 
 export const inr = (n: number | null | undefined) =>
   n == null ? '—' : (Number(n) < 0 ? '− ' : '') + '₹' + Math.abs(Math.round(Number(n))).toLocaleString('en-IN');
+
+/** "i" button: the best upload size for a photo. Opens on click or tap (works on phones); Esc or a click outside closes it. */
+export function ImageSizeInfo({ label, best, min, ratio, aspect, shape, note }: { label: string; best: string; min: string; ratio: string; aspect: string; shape: string; note?: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    // place it under the button, kept inside the page content (never under the sidebar or off screen)
+    const place = () => {
+      const b = box.current?.querySelector('button')?.getBoundingClientRect();
+      if (!b) return;
+      const area = box.current?.closest('main')?.getBoundingClientRect();
+      const minL = Math.max(16, area?.left ?? 0), maxR = Math.min(innerWidth - 16, area?.right ?? innerWidth);
+      const width = Math.min(320, maxR - minL);
+      const left = Math.min(Math.max(b.left, minL), maxR - width);
+      setPos({ left, top: b.bottom + 8, width });
+    };
+    place();
+    addEventListener('resize', place);
+    addEventListener('scroll', place, true);
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc);
+      removeEventListener('resize', place); removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <button type="button" className="btn-outline btn-sm gap-2" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <span className="grid place-items-center size-5 rounded-full border-[1.5px] border-current text-[11px] font-bold italic font-serif leading-none" aria-hidden="true">i</span>
+        {label}
+      </button>
+      {open && pos && (
+        <div id={id} role="dialog" aria-label={label} style={{ left: pos.left, top: pos.top, width: pos.width }} className="fixed z-50 card p-4 shadow-xl text-sm">
+          <p className="font-bold">Best size: {best} px</p>
+          <p className="mt-1 text-dim">{shape}</p>
+          <div className={`mt-3 ${aspect} rounded-lg border-2 border-dashed border-line grid place-items-center text-xs text-dim`}>{ratio}</div>
+          <ul className="mt-3 space-y-1.5 text-dim list-disc pl-4">
+            <li>Smallest: <b className="text-ink">{min} px</b>. Smaller photos look soft on large screens.</li>
+            <li>Other shapes are cropped from the middle, so keep the gear in the centre.</li>
+            {note && <li>{note}</li>}
+            <li>JPG, PNG or WebP. Big files are fine: the site makes smaller versions for each screen.</li>
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

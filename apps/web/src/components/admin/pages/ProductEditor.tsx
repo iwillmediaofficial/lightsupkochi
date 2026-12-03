@@ -5,7 +5,7 @@ import { imageUrl } from '../../../lib/catalog';
 import { estimate } from '../../../lib/pricing';
 import { api } from '../../../lib/api';
 import { productVariants, randomId, slugify, SIZES } from '../../../lib/images';
-import { PageHeader, Loading, ErrorBox, useToast, Toggle, Modal, inr } from '../ui';
+import { PageHeader, Loading, ErrorBox, useToast, Toggle, Modal, inr, ImageSizeInfo } from '../ui';
 
 type Form = {
   name: string; slug: string; category_id: string; brand: string; short_description: string; description: string;
@@ -332,12 +332,17 @@ function Images({ productId, name, canEdit }: { productId: string; name: string;
           <h2 className="font-bold">Photos</h2>
           <p className="text-xs text-dim">First photo is the cover. Resized to WebP automatically (400 / 800 / 1600 px).</p>
         </div>
-        {canEdit && (
-          <label className={`btn-dark btn-sm cursor-pointer ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
-            + Upload photos
-            <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
-          </label>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ImageSizeInfo label="Photo size" best="1600 × 1200" min="1200 × 900" ratio="4 : 3" aspect="aspect-[4/3]"
+            shape="Landscape, 4:3. Product cards and the product page show photos in this shape on every screen."
+            note="Gallery thumbnails are square, so the middle of the photo matters most." />
+          {canEdit && (
+            <label className={`btn-dark btn-sm cursor-pointer ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
+              + Upload photos
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
+            </label>
+          )}
+        </div>
       </div>
       {busy && <p className="mt-3 text-sm text-dim">{busy}</p>}
       {imgs.isLoading ? <Loading /> : !imgs.data?.length ? <p className="mt-4 text-sm text-dim">No photos yet.</p> : (
