@@ -37,7 +37,7 @@ const path = Astro.url.pathname;
       </button>
     </div>
   </nav>
-  <LampSwitch />
+  {path === "/" && <LampSwitch />}
 </header>
 
 <!-- Phone and tablet menu: a drawer from the right. Outside <header>, whose backdrop blur would trap position: fixed. -->
