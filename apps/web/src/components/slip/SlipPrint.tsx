@@ -83,7 +83,7 @@ export default function SlipPrint() {
         {/* header */}
         <header className="flex justify-between items-start gap-6 border-b-2 border-black pb-4">
           <div className="flex gap-4 items-start">
-            <img src="/brand/logo-print-480.webp" alt={s.shop.name} className="h-14 w-auto" />
+            <img src="/brand/logo-print-2-480.webp" alt={s.shop.name} className="h-14 w-auto" />
             <div className="text-[10.5px]">
               <p>{s.shop.address}</p>
               <p>{s.shop.phone} · {s.shop.hours}</p>
