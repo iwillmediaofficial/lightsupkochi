@@ -94,7 +94,7 @@
 @utility label { @apply block mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-dim; }
 @utility input {
   @apply w-full h-11 rounded-xl border border-line bg-bg px-3.5 text-[15px] text-ink
-         placeholder:text-dim/70 focus:border-ink focus:outline-none focus:ring-2 focus:ring-brand/60
+         placeholder:text-dim dark:placeholder:text-dim/70 focus:border-ink focus:outline-none focus:ring-2 focus:ring-brand/60
          disabled:opacity-70;
 }
 
@@ -107,7 +107,7 @@
 @utility badge-brand { @apply badge bg-brand text-night; }
 
 @utility eyebrow { @apply text-[11px] font-extrabold uppercase tracking-[0.17em] text-brand-ink dark:text-brand; }
-@utility link { @apply font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink; }
+@utility link { @apply font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink dark:hover:text-brand; }
 
 @layer base {
   textarea.input { height: auto; padding-top: 0.625rem; padding-bottom: 0.625rem; }

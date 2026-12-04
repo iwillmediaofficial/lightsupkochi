@@ -39,7 +39,7 @@ export default function ResetPassword() {
             <label className="label" htmlFor="password">New password</label>
             <input className="input" id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
           </div>
-          {msg && <p role="alert" className={msg.ok ? 'text-brand-ink text-sm' : 'text-bad text-sm'}>{msg.text}</p>}
+          {msg && <p role="alert" className={msg.ok ? 'text-brand-ink dark:text-brand text-sm' : 'text-bad text-sm'}>{msg.text}</p>}
           <button className="btn-primary w-full h-12" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
         </form>
       )}
