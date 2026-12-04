@@ -416,6 +416,15 @@ function ReturnModal({ b, me, onClose, onDone }: { b: Booking; me: Me; onClose: 
   const [paidTouched, setPaidTouched] = useState(false);
   useEffect(() => { if (!paidTouched) setPaid(String(Math.max(0, Math.round(balanceAfter)))); }, [balanceAfter, paidTouched]);
   const refund = dep && allOut ? Math.max(0, Number(dep.amount) - (Number(deduction) || 0)) : null;
+  // why "Complete return" can't be pressed yet, listed under the button
+  const dedAmount = Number(deduction) || 0;
+  const dedNeedsReason = dedAmount > 0 && !deductionReason.trim();
+  const blockers = [
+    !chosen.length && 'Tick at least one item that came back.',
+    waive && !waiveReason.trim() && 'Add a reason for waiving the late fee.',
+    dep && allOut && dedNeedsReason && `Add a reason for keeping ${inr(dedAmount)} of the deposit, or set it to 0.`,
+    dep && allOut && dedAmount > Number(dep.amount) && `You can keep at most ${inr(dep.amount)}, the whole deposit.`,
+  ].filter(Boolean) as string[];
   const set = (id: string, k: string, v: unknown) => setRows((r) => ({ ...r, [id]: { ...r[id], [k]: v } }));
 
   async function submit() {
@@ -478,9 +487,16 @@ function ReturnModal({ b, me, onClose, onDone }: { b: Booking; me: Me; onClose: 
           <div className="card p-4 space-y-2">
             <p className="font-bold">Deposit {inr(dep.amount)} ({dep.mode})</p>
             <div className="grid gap-2 sm:grid-cols-[140px_1fr]">
-              <input className="input" type="number" min={0} max={dep.amount} value={deduction} onChange={(e) => setDeduction(e.target.value)} aria-label="Deduct from deposit" />
-              <input className="input" placeholder="Reason for deduction (if any)" value={deductionReason} onChange={(e) => setDeductionReason(e.target.value)} />
+              <div>
+                <label className="label" htmlFor="rt-ded">Keep from deposit ₹</label>
+                <input id="rt-ded" className="input" type="number" min={0} max={dep.amount} value={deduction} onChange={(e) => setDeduction(e.target.value)} />
+              </div>
+              <div>
+                <label className="label" htmlFor="rt-ded-why">Reason {dedNeedsReason ? <span className="text-bad">(required)</span> : <span className="font-normal normal-case tracking-normal">(only if keeping money)</span>}</label>
+                <input id="rt-ded-why" className={`input ${dedNeedsReason ? 'border-bad' : ''}`} placeholder="e.g. Adjusted against late fee" value={deductionReason} onChange={(e) => setDeductionReason(e.target.value)} aria-invalid={dedNeedsReason || undefined} />
+              </div>
             </div>
+            <p className="text-xs text-dim">0 returns the full deposit. Any amount here is kept and taken off the balance.</p>
             <div className="flex items-center gap-2"><span>Refund <b>{inr(refund ?? 0)}</b> by</span>
               <select className="input h-9 w-28" value={refundMode} onChange={(e) => setRefundMode(e.target.value)} aria-label="Refund mode">{MODES.map((x) => <option key={x}>{x}</option>)}</select></div>
           </div>
@@ -492,9 +508,14 @@ function ReturnModal({ b, me, onClose, onDone }: { b: Booking; me: Me; onClose: 
             <select className="input w-28" value={paidMode} onChange={(e) => setPaidMode(e.target.value)} aria-label="Payment mode">{MODES.map((x) => <option key={x}>{x}</option>)}</select></div>
         </div>
 
-        <button className="btn-primary w-full h-12" disabled={busy || !chosen.length || (waive && !waiveReason.trim()) || (Number(deduction) > 0 && !deductionReason.trim())} onClick={submit}>
+        <button className="btn-primary w-full h-12" disabled={busy || blockers.length > 0} onClick={submit} aria-describedby={blockers.length ? 'rt-blockers' : undefined}>
           {busy ? 'Saving…' : allOut ? 'Complete return & create slip' : `Return ${chosen.length} item(s) & create slip`}
         </button>
+        {blockers.length > 0 && (
+          <ul id="rt-blockers" className="-mt-2 text-xs text-bad space-y-0.5 text-center">
+            {blockers.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        )}
       </div>
     </Modal>
   );
