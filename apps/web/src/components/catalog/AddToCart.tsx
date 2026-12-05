@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { addToCart, readCart, onCartChange } from '../../lib/cart';
 import type { Img } from '../../lib/catalog';
+import { onLiveStock } from '../../lib/stock';
 
 type Props = { type: 'product' | 'kit'; id: string; slug: string; name: string; img: Img; disabled?: boolean };
 
 export default function AddToCart(p: Props) {
   const [qty, setQty] = useState(1);
   const [inCart, setInCart] = useState(0);
+  // products: the live stock count replaces the one baked into the cached page
+  const [live, setLive] = useState<number | undefined>(undefined);
+  useEffect(() => (p.type === 'product' ? onLiveStock(p.id, setLive) : undefined), [p.id, p.type]);
+  const disabled = live !== undefined ? live === 0 : p.disabled;
 
   useEffect(() => {
     const sync = () => setInCart(readCart().items.find((i) => i.id === p.id && i.type === p.type)?.qty ?? 0);
@@ -25,7 +30,7 @@ export default function AddToCart(p: Props) {
         <button
           type="button"
           className="btn-primary h-12 flex-1 text-[15px]"
-          disabled={p.disabled}
+          disabled={disabled}
           onClick={() => {
             addToCart({ type: p.type, id: p.id, slug: p.slug, name: p.name, img: p.img }, qty);
             setQty(1);

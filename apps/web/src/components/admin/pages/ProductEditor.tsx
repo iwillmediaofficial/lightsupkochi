@@ -70,6 +70,8 @@ export default function ProductEditor({ me, id }: { me: Me; id: string | null })
   }, [product.data]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  // specifications are saved as label -> value, so each label must be unique and every value needs a label
+  const specProblems = specIssues(f.specs);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -77,6 +79,7 @@ export default function ProductEditor({ me, id }: { me: Me; id: string | null })
       if (!f.name.trim()) throw new Error('Name is required');
       if (!f.slug.match(/^[a-z0-9]+(-[a-z0-9]+)*$/)) throw new Error('Slug can only use a–z, 0–9 and dashes');
       if (!(day >= 0) || f.day_rate === '') throw new Error('Enter a day rate');
+      if (specProblems.message) throw new Error(specProblems.message);
       const row = {
         name: f.name.trim(), slug: f.slug, category_id: f.category_id || null, brand: f.brand.trim() || null,
         short_description: f.short_description.trim() || null, description: f.description.trim() || null,
@@ -194,13 +197,14 @@ export default function ProductEditor({ me, id }: { me: Me; id: string | null })
               <div className="mt-4 space-y-2">
                 {f.specs.map(([k, v], i) => (
                   <div key={i} className="grid grid-cols-[1fr_1.4fr_auto] gap-2">
-                    <input className="input h-10" placeholder="Label" value={k} disabled={disabled}
+                    <input className={`input h-10 ${specProblems.rows.has(i) ? 'border-bad' : ''}`} placeholder="Label" value={k} disabled={disabled} aria-invalid={specProblems.rows.has(i) || undefined}
                       onChange={(e) => set('specs', f.specs.map((s, j) => (j === i ? [e.target.value, s[1]] : s)))} />
                     <input className="input h-10" placeholder="Value" value={v} disabled={disabled}
                       onChange={(e) => set('specs', f.specs.map((s, j) => (j === i ? [s[0], e.target.value] : s)))} />
                     {canEdit && <button type="button" className="btn-ghost btn-sm" aria-label="Remove row" onClick={() => set('specs', f.specs.filter((_, j) => j !== i))}>✕</button>}
                   </div>
                 ))}
+                {specProblems.message && <p className="text-xs text-bad" role="alert">{specProblems.message}</p>}
               </div>
             )}
           </section>
@@ -488,4 +492,22 @@ export function AdjustUnit({ unit, onClose, onDone }: { unit: Pick<Unit, 'id' | 
       </div>
     </Modal>
   );
+}
+
+/** Rows that would be lost on save: a repeated label (rows merge) or a value with no label (row dropped). */
+function specIssues(specs: [string, string][]) {
+  const rows = new Set<number>();
+  const seen = new Map<string, number>();
+  const dupes = new Set<string>();
+  let unlabeled = 0;
+  specs.forEach(([k, v], i) => {
+    const key = k.trim().toLowerCase();
+    if (!key) { if (v.trim()) { rows.add(i); unlabeled++; } return; }
+    if (seen.has(key)) { rows.add(i); rows.add(seen.get(key)!); dupes.add(k.trim()); } else seen.set(key, i);
+  });
+  const parts: string[] = [];
+  if (dupes.size) parts.push(`Each label can be used once. Rename the repeated ${[...dupes].map((d) => `“${d}”`).join(', ')} rows`);
+  if (unlabeled) parts.push(`add a label to the ${unlabeled === 1 ? 'row' : `${unlabeled} rows`} with only a value`);
+  const message = parts.length ? parts.join(', and ').replace(/^./, (c) => c.toUpperCase()) + '.' : '';
+  return { rows, message };
 }

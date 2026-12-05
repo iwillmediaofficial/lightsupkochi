@@ -3,6 +3,7 @@ import { inr, type Img } from '../../lib/catalog';
 import AddToCart from './AddToCart';
 import { estimate, EXAMPLES } from '../../lib/pricing';
 import { SHOP } from '../../lib/shop';
+import { stockText } from '../../lib/stock';
 
 interface Props {
   id: string; img: Img; name: string; slug: string; kind: 'product' | 'kit';
@@ -32,8 +33,8 @@ const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Lights 
   <ul class="mt-5 space-y-1.5 text-sm">
     {deposit > 0 && <li>🔒 Refundable deposit <b>{inr(deposit)}</b>, paid at pickup</li>}
     {units !== undefined && (units > 0
-      ? <li class="text-ok font-semibold">● {units} {units === 1 ? 'unit' : 'units'} in our inventory</li>
-      : <li class="text-warn font-semibold">● Currently unavailable, ask us for the next free date</li>)}
+      ? <li data-stock={kind === 'product' ? id : undefined} aria-live="polite" class="text-ok font-semibold">{stockText(units)}</li>
+      : <li data-stock={kind === 'product' ? id : undefined} aria-live="polite" class="text-warn font-semibold">{stockText(units)}</li>)}
     <li>🕑 Pick up and return any time, open 24 hours</li>
   </ul>
 
@@ -42,3 +43,28 @@ const wa = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Lights 
     <a class="btn-ghost h-11 text-sm" href={wa} target="_blank" rel="noopener">Questions? Ask on WhatsApp</a>
   </div>
 </div>
+
+<script>
+  // The page is cached for a few minutes; the stock line is checked live when it opens.
+  import { CONFIG } from '../../lib/config';
+  import { setLiveStock, stockText } from '../../lib/stock';
+  document.querySelectorAll<HTMLElement>('[data-stock]').forEach(async (li) => {
+    const id = li.dataset.stock!;
+    try {
+      const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/product_stock`, {
+        method: 'POST',
+        headers: { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: id }),
+      });
+      if (!res.ok) return; // keep the cached line
+      const n = Number(await res.json());
+      if (!Number.isFinite(n)) return;
+      li.textContent = stockText(n);
+      li.classList.toggle('text-ok', n > 0);
+      li.classList.toggle('text-warn', n === 0);
+      setLiveStock(id, n);
+    } catch {
+      /* offline: keep the cached line */
+    }
+  });
+</script>
